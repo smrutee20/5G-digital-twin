@@ -3,8 +3,9 @@ __pycache__/
 .venv/
 .DS_Store
 
-# made by run.py
+# made by run.py (and tools/build_site.py --anon)
 twin.html
+twin_anon.html
 
 # made by the tasks (re-run them to get these back)
 data/quick/

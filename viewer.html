@@ -320,9 +320,57 @@ body:not(.heat) #signal #bar, body:not(.heat) #signal #barTicks, body:not(.heat)
   <div id="ids"></div>
 </footer>
 
+<script>
+// Anonymous mode (double-blind demo video): twin.html?anon=1, or the separate file from tools/build_site.py --anon
+// (which sets ANON_BUILD = true). Page text only: no institute, landmark or user names, no links; area labels instead
+// of building labels. The 3D buildings and every radio result are the same as in the normal page.
+const ANON_BUILD = false;
+const ANON = ANON_BUILD || new URLSearchParams(location.search).get("anon") === "1";
+const ANON_TITLE = "Campus 5G Digital Twin";
+if (ANON) {                                   // here, before the 3D library, so the old names are never painted
+  document.title = ANON_TITLE;
+  document.querySelector("header h1").textContent = ANON_TITLE;
+  document.querySelector("#twinTitle h2").textContent = "Digital twin: campus (ray-traced)";
+  const a = document.getElementById("setucity");
+  a.textContent = "Interactive learning platform"; a.href = "#";
+  a.removeAttribute("target"); a.removeAttribute("rel"); a.onclick = e => e.preventDefault();
+}
+// The anonymous version of the page data (called on DATA before anything is drawn from it).
+function anonymise(D) {
+  const ROUTE = { "Hostels → Lal Minar": "Hostel area → Academic area", "Hostels → Sports complex": "Hostel area → Sports area",
+                  "Academic area → Guest house": "Academic area → Guest house area" };
+  for (const r of D.twin.routes) { r.name = ROUTE[r.name] || `Route ${r.id}`; delete r.places; }
+  const C = D.context;
+  if (C) {
+    // one label per area, at the middle of the buildings it replaces (the lounge, library and mess are in the
+    // hostel area); named landmarks are removed
+    const AREA = [[/hostel|student lounge|mini library|old mess/i, "Hostel area"], [/academic|auditorium/i, "Academic area"]];
+    const RENAME = { "Central Arcade": "Medical center" }, DROP = /lal minar|sabarmati|river|tower/i;
+    const labels = [], areas = {};
+    for (const [name, x, y, ...rest] of C.labels) {
+      if (DROP.test(name)) continue;
+      const area = AREA.find(([re]) => re.test(name));
+      if (area) (areas[area[1]] = areas[area[1]] || []).push([x, y]);
+      else labels.push([RENAME[name] || name, x, y, ...rest]);
+    }
+    for (const [name, p] of Object.entries(areas))
+      labels.push([name, p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length]);
+    C.labels = labels;
+    if (C.zones && C.zones.lalminar) C.zones.lalminar.label = "Tower";
+    C.source = "OpenStreetMap contributors (ODbL)";
+  }
+  if (D.pcap) {                                // capture file names carry the institute's short name
+    const clean = s => String(s).replace(/iitgn/gi, "campus");
+    D.pcap.captures = (D.pcap.captures || []).map(clean);
+    for (const f of D.pcap.frames || []) f.capture = clean(f.capture);
+  }
+  return D;
+}
+</script>
 <!--LIBRARIES-->
 <script>
 const DATA = /*DATA*/null;
+if (ANON) anonymise(DATA);
 // The local server (python -m server, or the Docker image) for the Configure tab and other handover rules.
 // tools/build_site.py sets STATIC_SITE = true for the GitHub Pages copy (docs/index.html): that page has no server of
 // its own, so it asks LOCAL_SERVER/health once; if a server answers (docker run -p 8765:8765 ...) it uses that one.
@@ -1265,19 +1313,14 @@ function elState(name, full) {
     M.push(["RRC", ["RRC_IDLE", "RRC_CONNECTED"], conn ? 1 : 0], ["Registration (RM)", ["RM-DEREGISTERED", "RM-REGISTERED"], seen("RegistrationAccept") ? 1 : 0],
            ["Connection (CM)", ["CM-IDLE", "CM-CONNECTED"], ids.ran_ue_ngap_id !== undefined ? 1 : 0], ["PDU session", ["none", "user plane paused", "active"], !sess ? 0 : upOn ? 2 : 1]);
     led = conn ? "on" : idle ? "warn" : "";
-    if (full) {
-      const r = e.serving && radioAt(e.step, e.serving);
-      F.push(["phone", e.ue_state === "off" ? "switching on: cell search and random access" : idle ? "idle: camps on a sector, listens for paging" : "connected: has a C-RNTI and radio bearers"],
-             ["serving sector", e.serving ? `${sn(e.serving)} on gNB-${e.serving[0]}` : "none yet"]);
-      if (r) F.push(["RSRP here", `${r.rsrp.toFixed(1)} dBm · ${rsrpWord(r.rsrp)} · ${r.los}`], ["position", `step ${e.step} · ${e.step * DATA.step_m} m along the walk`]);
-      if (r && r.twin !== undefined) F.push(["data rate here", `${r.twin.toFixed(1)} Mbps with the Twin allocation · ${r.fixed.toFixed(1)} Mbps with ${stn("B1")}`]);
-    }
+    if (full)        // serving sector, RSRP, position and data rate are in the map's "Strongest sectors here" box
+      F.push(["phone", e.ue_state === "off" ? "switching on: cell search and random access" : idle ? "idle: camps on a sector, listens for paging" : "connected: has a C-RNTI and radio bearers"]);
   } else if (isG) {
     const serving = !!e.serving && e.serving[0] === site;
     M.push(["UE context", ["none", "phone camps here (idle)", "RRC connected"], !serving ? 0 : conn ? 2 : 1]);
     led = !serving ? "" : conn ? "on" : "warn";
     if (full) {
-      F.push(["sectors", SECTORS.filter(s => s.site === site).map(s => `${sn(s.name)} (${s.az}°)`).join(", ")], ["serving sector now", serving ? sn(e.serving) : "–"]);
+      F.push(["sectors", SECTORS.filter(s => s.site === site).map(s => `${sn(s.name)} (${s.az}°)`).join(", ")]);
       if (e.flow === 5) for (let i = flowStart(cur); i <= cur; i++) if (log[i].message === "HandoverRequest" && (log[i].src === name || log[i].dst === name))
         F.push(["handover role", log[i].src === name ? `source: hands the phone to ${log[i].dst}` : `target: takes the phone from ${log[i].src}`]);
     }
@@ -1457,7 +1500,7 @@ function elementHtml(name) {
     <h3>Live state</h3><div class="small" style="margin:-3px 0 6px">now: ${e.kind === "msg" ? wb(msgName(e)) : "walking, step " + e.step} · t = ${tS(e.t)}</div>
     ${S.machines.map(smHtml).join("")}
     ${S.facts.length ? `<table style="margin-top:6px">${S.facts.map(([k, v]) => `<tr><td>${hx(k)}</td><td>${hx(v)}</td></tr>`).join("")}</table>` : ""}
-    <h3>Protocol stacks <span class="small">one per interface${now ? "; the one in use now is marked" : ""}</span></h3>
+    <h3>Protocol stack</h3>
     <div class="stacks">${EL_STACK[base].map(([iface, sub, layers]) => `<div class="stk${lit(iface, sub) ? " lit" : ""}">
       <span class="hd">${iface === "internal" ? "<b>internal</b>" : `<a data-if="${iface}">${iface}</a>`}${hx(sub)}</span>
       ${layers.map(p => `<span class="lyr" style="--lc:${layerColor(p)}">${hx(p)}</span>`).join("")}</div>`).join("")}</div>
@@ -1701,7 +1744,9 @@ async function cfgInit() {
   } catch (e) {
     // no server (e.g. the GitHub Pages copy and no container running): one short box; the tab's controls are not
     // drawn and clicks on the campus do nothing (they need CF.defaults)
-    $("cfgPane").innerHTML = STATIC_SITE
+    $("cfgPane").innerHTML = STATIC_SITE && ANON
+      ? `<div class="runbox"><b>Run Configure on your computer:</b> start the local server (Docker image), then reload this page.</div>`
+      : STATIC_SITE
       ? `<div class="runbox"><b>Run Configure on your computer:</b>
            <code>docker run -p 8765:8765 ghcr.io/smrutee20/5g-digital-twin</code>
            then reload this page (or open <a href="${LOCAL_SERVER}" target="_blank" rel="noopener">${LOCAL_SERVER}</a>).</div>`
@@ -2125,8 +2170,8 @@ const swatch = c => `<span class="dot" style="background:${c};border:1px solid #
 function infoHtml() {
   const v = CTX && CTX.v2_summary, veg = SV2 && SV2.vegetation;
   return `<h2>Scenario</h2>${scenarioHtml.replace(/<b>Scenario<\/b><br>/, "")}` +
-    (v ? `<h2>Twin v2 (shown)</h2>${v.buildings} buildings: ${v.from_drawings} outlines from the IITGN drawings, the rest
-      OpenStreetMap; heights set to G+3 (${v.g3_m} m), kiosks/shops under 100 m² 1 floor (${v.floor_m} m), Lal Minar
+    (v ? `<h2>Twin v2 (shown)</h2>${v.buildings} buildings: ${v.from_drawings} outlines from the ${ANON ? "campus" : "IITGN"} drawings, the rest
+      OpenStreetMap; heights set to G+3 (${v.g3_m} m), kiosks/shops under 100 m² 1 floor (${v.floor_m} m), ${ANON ? "the tower" : "Lal Minar"}
       ${v.lal_minar_m} m (estimated). ${SV2.trees.length} trees: vegetation loss ${veg.db_per_m} dB/m, cap ${veg.cap_db} dB,
       <b>to be calibrated</b>.` : "") +
     `<h2>Names</h2>Sectors are numbered by azimuth within each site: ${Object.entries(SECTOR_LABEL).map(([k, v]) => `${v} = ${k}`).join(", ")}

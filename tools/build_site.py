@@ -16,6 +16,11 @@ Page-only changes (viewer.html edited, same data):  python tools/build_site.py -
 Docker image (Dockerfile):  python tools/build_site.py --twin-only
   Only twin.html, as --reuse-data, for the image's server; docs/index.html is not touched.
 
+Anonymous copy (double-blind demo):  add --anon to any of the above, e.g. python tools/build_site.py --reuse-data --anon
+  Also writes twin_anon.html: twin.html with ANON_BUILD = true (the page's anonymous mode, as twin.html?anon=1) and the
+  institute, user and link names taken out of the file itself (comments and data included). docs/index.html is not
+  affected by --anon.
+
 docs/screenshots/ is left as it is. GitHub Pages: Settings -> Pages -> branch main, folder /docs.
 """
 import json
@@ -26,6 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC, OUT = ROOT / "twin.html", ROOT / "docs" / "index.html"
+ANON_OUT = ROOT / "twin_anon.html"
 MARK = "const DATA = "
 LOCAL_SERVER = '"http://localhost:8765"'                       # viewer.html's LOCAL_SERVER (the Docker image)
 
@@ -49,14 +55,45 @@ def reuse_data():
     print(f"wrote twin.html from viewer.html and the data in docs/index.html ({len(data['twin']['routes'])} routes, twin {walk})")
 
 
+# --anon: what the anonymous file must not contain anywhere (checked after the replacements)
+ANON_REPLACE = [(r"https?://anujjtiwari\.github\.io/SetuCity/?", "#"), (r"ghcr\.io/smrutee20/", ""),
+                (r"IIT ?Gandhinagar", "Campus"), (r"IITGN", "campus"), (r"Setu ?city", "learning platform"),
+                (r"smrutee20|anujjtiwari", "user")]
+ANON_FORBIDDEN = r"(?i)gandhinagar|iitgn|setu ?city|smrutee|anujj|github\.io"
+
+
+def write_anon():
+    """twin_anon.html: the anonymous mode switched on in the file, and the names taken out of its text."""
+    page = SRC.read_text(encoding="utf-8")
+    flag = "const ANON_BUILD = false;"
+    assert page.count(flag) == 1, "viewer.html: ANON_BUILD flag not found"
+    page = page.replace(flag, "const ANON_BUILD = true;")
+    page = page.replace("<title>IITGN 5G Twin</title>", "<title>Campus 5G Digital Twin</title>")
+    page = page.replace("<h1>IIT Gandhinagar 5G digital twin</h1>", "<h1>Campus 5G Digital Twin</h1>")
+    page = re.sub(ANON_REPLACE[0][0], ANON_REPLACE[0][1], page)      # the link first, then the button's class / id
+    page = page.replace("setucity", "learnlink")
+    for pat, new in ANON_REPLACE[1:]:
+        page = re.sub(pat, new, page, flags=re.I)
+    left = sorted(set(re.findall(ANON_FORBIDDEN, page)))
+    if left:
+        sys.exit(f"twin_anon.html still contains {left}")
+    ANON_OUT.write_text(page, encoding="utf-8", newline="\n")
+    print(f"wrote {ANON_OUT.name} (anonymous mode on, {ANON_OUT.stat().st_size / 1e6:.1f} MB)")
+
+
 def main():
+    anon = "--anon" in sys.argv
     if "--twin-only" in sys.argv:
         reuse_data()
+        if anon:
+            write_anon()
         return
     if "--reuse-data" in sys.argv:
         reuse_data()
     else:
         subprocess.run([sys.executable, "run.py"], cwd=ROOT, check=True)
+    if anon:
+        write_anon()
     page = SRC.read_text(encoding="utf-8")
 
     flag = "const STATIC_SITE = false;"

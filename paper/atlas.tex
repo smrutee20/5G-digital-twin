@@ -1,0 +1,398 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{url}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{subcaption}
+\urlstyle{tt}
+\def\UrlBreaks{\do\/\do-}
+\graphicspath{{../docs/paper_figs/}}   % ADDED: the figures live in docs/paper_figs
+% ADDED: Times under XeTeX (tectonic preview); ignored by pdflatex, where IEEEtran already uses Times
+\usepackage{iftex}
+\ifXeTeX\usepackage{fontspec}\setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]\fi
+
+% yes / partly / no marks of Table I
+\newcommand{\yes}{$\bullet$}
+\newcommand{\partly}{$\circ$}
+\newcommand{\no}{--}
+
+
+\newcommand{\hide}[1] {}
+
+\begin{document}
+\pagestyle{empty}
+
+\title{ATLAS: A Digital Twin %Architecture
+for %\\
+5G %Campus
+Networks
+}
+
+\author{
+\IEEEauthorblockN{Smrutee Behera}
+\IEEEauthorblockA{IIT Gandhinagar, India}
+\and
+\IEEEauthorblockN{Anuj Tiwari}
+\IEEEauthorblockA{IIT Gandhinagar, India}
+\and
+\IEEEauthorblockN{Sameer Kulkarni}
+\IEEEauthorblockA{IIT Gandhinagar, India}
+}
+
+\maketitle
+\thispagestyle{empty}
+\begin{abstract}
+A 5G network depends on site-specific decisions, such as where to place antennas, which antenna should serve each user, and how neighboring cells share radio resources, yet testing these decisions on a live network disturbs its users and cannot be repeated under the same conditions. Learning 5G is complex, a single phone that switches on triggers dozens of messages across several protocols, and students rarely see how each protocol step works or how one step leads to the next. We present ATLAS, a digital twin of a university 5G network, together with a 3D learning platform. ATLAS models the buildings, traces how radio signals travel around them, follows moving users, and replays key 5G core procedures, and it uses this information to choose the serving antenna for each user and to share radio resources between cells. Across 20 random placements of 100 users, twin-assisted allocation increases the average throughput by 69\% over a fixed allocation and 26\% over a random one, and raises the 5th-percentile throughput from no service to 1.33~Mbps. The learning platform complements the twin by letting students interact with each step, visualize how the protocols work, and connect these concepts to the challenges of a real deployment. Both platforms use open-source tools and run without a dedicated graphics card, making site-specific 5G experimentation and learning accessible to anyone.
+\end{abstract}
+
+
+\section{Introduction}
+5G networks are growing fast, and so is the need for educating the people who build and manage them. Learning 5G is complex as radio waves are invisible, the 3GPP standards span thousands of pages, and a single phone that switches on triggers dozens of messages across several protocols, each changing some state in the network. Typical block diagrams show these as logical connections rather than where the tower, fiber, and core actually reside, so a learner rarely sees how one protocol step leads to the next. Visualizing each step, and letting people interact with it, is what turns these procedures into understanding and connects them to the challenges of a real deployment. The same networks are also hard to operate. Running a 5G network requires constant spatial and resource decisions such as where to put an antenna, which cell should serve a user, or how neighboring cells share radio resources, and each decision depends on the site: which buildings block the signal, where people walk, and how busy each cell is. Trying such a change on a live network can disturb real users by dropping calls or slowing their data, and it cannot be repeated under the same conditions to check performance. Rapid expansion of 5G infrastructure makes both problems critical: operators were projected to deploy 15 million microcells and towers worldwide in five years~\cite{nvidiaericsson}, with every site requiring precise placement, aiming and tuning, making post-installation fixes slow and costly.
+
+A \emph{digital twin} is a software replica of a physical network and its surroundings, built from data about them, on which a change can be tried, observed and repeated before it touches the real network~\cite{tr28915,almasan2022}. On a twin, an experiment costs computing time instead of equipment and site visits, no user is affected, the same scene can be re-run so that results compare, and the signal can be inspected at every point.
+
+There is existing work like Ericsson and NVIDIA's built city-scale 5G twins in which ray tracing shows the signal at every point of a district~\cite{nvidiaericsson}, and NVIDIA's Aerial Omniverse Digital Twin adds a simulated radio access network on top of GPU ray tracing~\cite{aodt}. These systems model the radio channel in detail, but they run on RTX workstations or data center GPUs, are internal to a company or need licensed containers, and none of them explains to a learner what it shows.
+
+In this paper we present \emph{ATLAS}, a digital twin architecture for 5G campus networks that fills this gap, together with an interactive 3D learning platform that builds on it. We evaluate ATLAS on a university campus with three sites and nine sectors at 3.5~GHz, where twin-assisted allocation raises the average throughput by 69\% over a fixed allocation and lifts the 5th-percentile throughput from no service to 1.33~Mbps, where twin-assisted allocation raises the average throughput by 69\% over a fixed allocation and lifts the 5th-percentile throughput from no service to 1.33~Mbps. Our contributions are:
+\textit{Architecture:} a predictive, system-level twin composed of environment, radio, mobility and network twins that interact through explicit artifacts and a shared clock, so that each part can be replaced or checked on its own.\\
+\textit{Allocation:} a site-specific radio resource allocation that combines best-server association with PRB assignment by greedy graph coloring on an interference graph derived from the ray-traced channel.\\
+\textit{Evaluation:} a study on a real campus geometry that measures the throughput gain for static users, follows walking users through their handovers, checks the twin's what-if predictions against re-simulation, and reports the computational cost of each step.\\
+\textit{Platform:} an interactive tool in which anyone can reconfigure the antennas of each site, place users on the map, compare allocation strategies and follow the 5G core procedures down to real packet captures, together with a learning platform that teaches the same concepts. Both are built from open components (Python, Sionna RT, OpenStreetMap and three.js), run on a laptop with 16~GB of memory and no dedicated GPU, and ATLAS is packaged as a Docker image so that anyone can run it .
+
+\section{Background}
+\subsection{Digital twins: types, our choice and its use}
+
+A digital twin is a software copy of a physical system that is built from data about that system and is used to observe it or to test changes on it.
+
+By data flow: Kritzinger \emph{et al.}~\cite{kritzinger2018} separate three levels. A \emph{digital model} is built from data about the physical system, but no data moves between the two once the model exists; any update is made by hand. A \emph{digital shadow} receives data from the physical system as it changes, so its state follows the system, but nothing flows back. A \emph{digital twin} exchanges data in both directions, the physical system updates the copy, and decisions taken on the copy are applied to the physical system.
+
+By purpose: A \emph{monitoring} twin shows the present state of the system. A \emph{predictive} twin answers what-if questions: it shows what the system would do under a change that has not yet been made. A \emph{prescriptive} twin goes one step further and chooses the change to make.
+
+Our choice: We build a \emph{predictive, system-level} twin of the campus network. It copies the whole system: the buildings and trees, the radio channel between every antenna sector and every user position, the people who move along the roads, and the 5G core procedures. In the data-flow scale it sits between a digital model and a digital shadow: it is built from map data, site plans and a packet capture from our lab 5G core, but this data is loaded offline, and no decision flows back to a running network. We chose the predictive purpose because the questions a campus operator asks before a deployment, such as where to place a site, which sector should serve a user, or what happens when a site is switched off, are what-if questions that need no live network. We chose the system scope because these questions depend on the interaction between buildings, radio, movement and core procedures, which a component twin cannot capture.
+% The twin supports four tasks: (i) placing sites and choosing antenna settings before installation; (ii) assigning users to sectors and sharing physical resource blocks (PRBs) between sectors; (iii) setting handover parameters along the paths people walk; and (iv) predicting the effect of a change in load, layout or configuration. The same twin also serves as teaching material, since each step from the radio channel to the core message can be inspected.
+
+\subsection{Why 5G needs a digital twin}
+
+Several key properties of 5G make live network testing costly and call for site-specific modeling: \emph{high-frequency propagation} means signals are easily blocked by individual buildings in ways average statistical models like 3GPP TR~38.901~\cite{tr38901} cannot predict; \emph{network densification}, with 15 million microcells and towers projected globally within five years~\cite{nvidiaericsson}, creates intricate inter-cell interference that depends on exact placement and resource sharing; an \emph{expanded configuration space} spanning beams, bandwidth parts, tilt, handover timers, and core network slices makes exhaustive live tuning impractical; and \emph{mission-critical private networks} in campuses, factories, and hospitals cannot afford trial-induced outages, especially with small engineering teams. A digital twin overcomes these constraints by running each experiment on a virtual replica, trading physical risk and equipment cost for compute time.
+
+% \subsection{Related work}
+
+%  Ericsson and NVIDIA presented 5G digital twins of city districts in NVIDIA Omniverse in 2021~\cite{nvidiaericsson}. The twins contain buildings, trees and materials, and NVIDIA RTX ray tracing computes the signal at each point of the district. Ericsson uses them to choose antenna positions and to test features such as beamforming before installation. The system runs on NVIDIA RTX workstations and is internal to Ericsson.
+
+% NVIDIA Aerial Omniverse Digital Twin (AODT)~\cite{aodt}, released as part of NVIDIA's 6G research platform, combines GPU ray tracing of a scene with a simulated radio access network and moving users, and produces channel data for research on the physical and medium access layers. It runs on NVIDIA data-centre GPUs and is installed as containers from NVIDIA's NGC registry, which requires an account and an access key.
+
+% Sionna RT~\cite{sionna} is an open-source, differentiable ray tracer built on Mitsuba~3 and Dr.Jit. It computes propagation paths and coverage maps for a 3D scene, runs on CPUs and GPUs, and allows gradients with respect to scene and antenna parameters. DeepMIMO~\cite{deepmimo} publishes channel datasets generated with the commercial ray tracer Wireless InSite for a fixed set of scenarios. These tools provide the radio channel; they do not model network procedures, user movement along a site's paths, or allocation decisions.
+
+%  Almasan \emph{et al.}~\cite{almasan2022} define the network digital twin, describe its enabling technologies, including machine-learning models that predict network performance, and list use cases such as what-if analysis and optimisation. ITU-T Y.3090~\cite{itu3090}, the IETF draft~\cite{ietfndt} and 3GPP TR~28.915~\cite{tr28915} specify architectures and management aspects. These works define what a twin should contain and how it is managed; they assume that a model of the radio environment is available.
+
+% Open-source software such as Open5GS for the 5G core, srsRAN and OpenAirInterface for the radio access network, and UERANSIM for simulated phones and base stations reproduces the 5G procedures message by message. With software-defined radios, srsRAN and OpenAirInterface also transmit over the air. These testbeds show the procedures and real packets, but they contain no model of a site, its buildings or its radio channel.
+
+% Training simulators such as Mpirical NetX~\cite{netx} let learners follow 5G procedures and inspect messages. They present the network as a diagram, with no physical site and no radio propagation.
+
+\subsection{Related work}
+
+\emph{Radio twins.} Ericsson and NVIDIA built city-district twins in Omniverse in which RTX ray tracing gives the signal at every point~\cite{nvidiaericsson}; the system is internal to Ericsson. AODT~\cite{aodt} couples GPU ray tracing with a simulated radio access network and moving users, and ships as licensed containers for data-centre GPUs. Sionna RT~\cite{sionna} is an open, differentiable ray tracer that also runs on CPUs; BostonTwin~\cite{bostontwin} applies it to an open 3D model of Boston, and DeepMIMO~\cite{deepmimo} publishes ray-traced channel datasets. These provide the channel, but not network procedures, movement along a site's paths or allocation decisions.
+
+\emph{Network twins and standards.} Almasan \emph{et al.}~\cite{almasan2022} define the network digital twin and its use for what-if analysis, and ITU-T Y.3090~\cite{itu3090}, the IETF draft~\cite{ietfndt} and 3GPP TR~28.915~\cite{tr28915} specify architectures and management. They state what a twin should contain and assume that a model of the radio environment is available.
+
+\emph{Twins beyond the radio.} KubeTwin~\cite{kubetwin} twins Kubernetes deployments at scale, so that orchestration and configuration choices are evaluated on the twin and not on the production cluster. It is our closest relative in spirit: the same what-if discipline on the compute side, where a cloud-native 5G core runs, with no radio model. Ricci \emph{et al.}~\cite{wodt} argue that twins should be composed into ecosystems through explicit, linkable interfaces, the view ATLAS takes at small scale with its four twins.
+
+\emph{Testbeds, emulators and training tools.} OpenAirInterface~\cite{oai} and srsRAN~\cite{srsran}, with cores such as Open5GS, reproduce the 5G procedures message by message and transmit over the air with software-defined radios, but hold no model of a site. Colosseum~\cite{colosseum} replays ray-traced scenarios on a large radio-hardware emulator and checks them against real experiments; it is a shared facility, not a tool that runs on a laptop. Training simulators such as Mpirical NetX~\cite{netx} let learners follow procedures on a diagram, with no site and no propagation.
+
+Table~\ref{tab:related} places ATLAS among them: it is the only one that joins site-specific radio, movement and core signalling in a single what-if tool that opens in a browser.
+
+\begin{table}[t]
+\caption{ATLAS and related platforms, as publicly documented (\yes~yes, \partly~partly, \no~no)}
+\label{tab:related}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & Site & 5G pro- & What- & Laptop & Open & Teach- \\
+Platform & radio & cedures & if & CPU & source & ing \\
+\midrule
+Ericsson--NVIDIA~\cite{nvidiaericsson} & \yes & \no & \yes & \no & \no & \no \\
+AODT~\cite{aodt} & \yes & \partly & \yes & \no & \partly & \no \\
+Sionna RT~\cite{sionna,bostontwin} & \yes & \no & \partly & \yes & \yes & \no \\
+Colosseum~\cite{colosseum} & \yes & \yes & \yes & \no & \partly & \no \\
+OAI, srsRAN~\cite{oai,srsran} & \no & \yes & \no & \partly & \yes & \no \\
+KubeTwin~\cite{kubetwin} & \no & \no & \yes & \yes & \yes & \no \\
+NetX~\cite{netx} & \no & \yes & \no & \yes & \no & \yes \\
+\textbf{ATLAS (our work)} & \yes & \yes & \yes & \yes & \yes & \yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Architecture and Design}
+
+ATLAS is built as four twins, each copying one part of the campus network, with a decision layer that uses them, a front end that shows them together, and a linked learning platform (Fig.~\ref{fig:arch}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_architecture_old.pdf}
+\caption{ATLAS architecture}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Requirements and set-up}
+
+The twin must copy our real campus, so that a building in the model blocks the same signal it blocks in reality; its parts must be replaceable one at a time; it must run on a laptop without a dedicated GPU; and every step, from a ray to a core message, must be open for inspection. Three sources describe the campus: OpenStreetMap for buildings, roads and water; two site plans, georeferenced onto the map to correct outlines and place trees; and a packet capture from our lab 5G core. The system is written in Python, ray tracing uses Sionna RT~\cite{sionna} on a CPU, and the front end is a three.js web page.
+
+\subsection{Components}
+
+\emph{Environment twin:} It raises each building outline to its height, gives it a radio material that sets how it reflects the signal, and keeps the trees and the walkable road graph alongside.
+
+\emph{Radio twin:} It places three sites with three sectors each at 3.5~GHz and traces the paths from every sector to every user position, including reflections and diffraction around building edges. From these it computes each user's received power and line of sight to every sector, and coverage maps of the campus; trees reduce the power of a path in proportion to the distance it travels through their crowns.
+
+\emph{Mobility twin:} It places users at random outdoor positions or walks them along the road graph, and applies the 5G handover rule: a user moves to a neighboring sector once that sector is stronger by a margin for a set number of steps.
+
+\emph{Network twin:} It models the phone, the gNBs and the core functions (AMF, AUSF, UDM, NSSF, SMF, UPF) as objects that exchange messages over their 3GPP interfaces, and runs registration, PDU session set-up, data transfer, Xn handover and paging. When the radio twin moves a user to another site, the handover runs at exactly that step, and where our capture holds the same message type, the real packet is attached with identifiers masked.
+
+The twins never call each other's code: each writes an artifact, such as the scene, the table of received powers, the positions over time or the message trace, that the next one reads, so one part can be replaced without touching the others.
+
+\subsection{Radio resource allocation}
+
+For every user, the decision layer chooses a serving sector and a set of physical resource blocks (PRBs), the slices of the band on which two neighboring sectors interfere when they share them. Every user asks for the same number of PRBs, filling about half the network's capacity, so that the choice of PRBs matters. Two baselines serve each user from the nearest site with a \emph{fixed} or a \emph{random} set of PRBs; the \emph{twin} strategy replaces both choices with two algorithms.
+
+\emph{Best-server association and interference graph} (Algorithm~\ref{alg:graph}). Each user is served by the sector it receives best, which is often not the nearest site, because a building can sit in between. The twin then builds an interference graph whose vertices are sectors and whose edge between $s$ and $t$ carries the weight
+\begin{equation}
+W_{st} = \sum_{u \in s} \frac{P_{t \to u}}{P_{s \to u}} + \sum_{u \in t} \frac{P_{s \to u}}{P_{t \to u}},
+\end{equation}
+which measures how much each sector would hurt the other's users if they shared a PRB, with $P_{t \to u}$ the power user $u$ receives from sector $t$.
+
+\emph{PRB assignment by greedy graph coloring} (Algorithm~\ref{alg:colour}). Each PRB is a color, and sectors joined by a heavy edge should not share colors. Following the greedy ordering of Welsh and Powell~\cite{welsh1967}, the sector with the most users is colored first, because it has the fewest free choices; it scores each PRB by the edge weights to the sectors already using it and takes the lowest-scoring ones. Sectors that barely hear each other share PRBs; sectors that clash end up apart.
+
+\begin{algorithm}[H]
+\caption{Best-server association and interference graph}
+\label{alg:graph}
+\begin{algorithmic}[1]
+\small
+\For{each user $u$} serve $u$ from the sector with the highest $P_{s \to u}$ \EndFor
+\For{each pair of sectors $(s, t)$} compute $W_{st}$ (Eq.~1) \EndFor
+\end{algorithmic}
+\end{algorithm}
+\vspace{-0.5em}
+\begin{algorithm}[H]
+\caption{PRB assignment by greedy graph coloring}
+\label{alg:colour}
+\begin{algorithmic}[1]
+\small
+\State order sectors by number of users, largest first
+\For{each sector $s$ in this order}
+  \For{each PRB $k$} $c_k \gets \sum W_{st}$ over sectors $t$ using $k$ \EndFor
+  \State give $s$ the PRBs its users need, lowest $c_k$ first
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Back end, front end and deployment}
+
+The back end runs the twins as an offline pipeline that saves every result, and a FastAPI server that serves the page and re-runs the radio twin when the user changes the network. The front end has four views: \emph{Twin \& 5G core}, where a person walks the campus next to the 5G network on one shared clock, so that a change of serving sector and its handover messages appear together, and any network function or message can be opened; \emph{Strategies}, which compares the allocation strategies; \emph{What-if}, which shows the twin's predictions; and \emph{Configure}, where the user sets each site's antenna array, power, tilt and position. The precomputed views form one HTML file published as a static website, while the server ships as a Docker image for Intel and ARM machines\footnote{Run \texttt{docker run -p 8765:8765} \url{ghcr.io/smrutee20/5g-digital-twin:latest} and then open \url{http://localhost:8765}.}; when it runs locally, the website detects and uses it.
+
+% ADDED: the Twin & 5G core view with a message opened (docs/paper_figs/atlas_packet.png)
+Fig.~\ref{fig:atlasui} shows the \emph{Twin \& 5G core} view on the second walking route at the moment of its first handover, 60~m into the walk. The map panel lists the strongest sectors at the walker's position (C1 at $-79.9$~dBm in line of sight, B2 and A2 blocked); the message inspector opens the Xn \emph{HandoverRequest} that gNB-B sends to gNB-C, with its live delivery status, the message that caused it and the one it triggers; and the network view highlights the same hop between the two gNBs. The bar below lists the identities and tunnel endpoints the phone holds at this step.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{atlas_packet.png}
+\caption{The \emph{Twin \& 5G core} view of ATLAS during the first handover of the second walking route: strongest sectors at the walker's position (left), the opened Xn HandoverRequest with its delivery status and cause and effect (middle), and the 5G network view with the same hop highlighted (right).}
+\label{fig:atlasui}
+\end{figure*}
+
+\subsection{Learning platform}
+
+Learning 5G is hard for a student because most of it is invisible. A single phone that switches on and opens a web page triggers dozens of messages across several protocols (RRC over the air, NAS and NGAP to the core, PFCP inside the core and GTP-U for the data), and each message changes some state in the network, such as an identity, a security key or a tunnel. Textbooks and specifications describe these steps in words and block diagrams, so a student learns the names of the messages but rarely sees how one step leads to the next, or why a user standing behind a building gets no signal. We therefore designed the learning side around three ideas: the student should \emph{see} the network in space, \emph{step} through each procedure one message at a time, and \emph{interact} with both.
+
+SetuCity (Fig.~\ref{fig:setucity}) puts these ideas into a 3D city that opens in a browser with nothing to install. Its towers, small cells, fibre and data center stand where the student can see them, and in \emph{study mode}, seven guided paths of about 20 minutes each, from the technologies behind mobile networks and making a call to coverage, private networks and deployment, combine animated scenes, short lessons and quizzes. In \emph{explore mode}, the student moves freely, opens a building and switches layers such as the coverage heat map on and off to see how the city changes the signal. The same concepts then continue in ATLAS on a real campus: in its 5G network view, a student follows each procedure message by message, opens any message to see its protocol, its interface and its fields, and compares it with the real packet from our lab capture, while the walking user shows the same handover happening on a real road. In this way the platforms connect the textbook flow to the challenges of a real deployment, and new scenarios, such as network slicing or energy saving, can be added as further paths.
+
+% ADDED: Fig. setucity is referenced above; screenshots in docs/paper_figs/setucity_*.png
+\begin{figure*}[t]
+\centering
+\begin{subfigure}[b]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{setucity_study.png}
+  \caption{Study mode: the seven guided paths}
+  \label{fig:setucity_study}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{setucity_heatmap.png}
+  \caption{Explore mode with the coverage heat map}
+  \label{fig:setucity_heatmap}
+\end{subfigure}
+
+\vspace{0.6em}
+\begin{subfigure}[b]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{setucity_lesson.png}
+  \caption{A scene of the \emph{Making a Call} path with its narration}
+  \label{fig:setucity_lesson}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{setucity_quiz.png}
+  \caption{A path quiz with feedback}
+  \label{fig:setucity_quiz}
+\end{subfigure}
+\caption{The SetuCity learning platform. In (b), each hexagon is colored by signal quality, and the weaker cells lie behind the tall buildings, the same site-specific effect that ATLAS computes on the real campus (Fig.~\ref{fig:coverage}).}
+\label{fig:setucity}
+\end{figure*}
+
+\section{Evaluation}
+
+\subsection{Experimental Set-up}
+
+All experiments run on one laptop CPU with 16~GB of memory and no dedicated GPU. The radio twin places three sites, A, B and C, each with three sectors numbered 1 to 3 (B2 is the second sector of site B), at 3.5~GHz, and traces $10^6$ rays per sector with up to three reflections and diffraction. The allocation and what-if results use the campus built from OpenStreetMap, while the walks use the refined campus, in which the site plans correct the outlines and add trees.
+
+Fig.~\ref{fig:coverage} shows the coverage the twin computes: each point is colored by the received power (RSRP) from its best sector, from dark blue (about $-65$~dBm) to pale yellow (about $-125$~dBm). Around each site the signal is strong, and the sectors appear as beams that fan out from it, but behind the buildings the signal drops sharply and leaves pale shadows, the site-specific effect that a statistical channel model averages away.
+
+The marked user (UE) shows what this means for a single user (Table~\ref{tab:ue}). The nearest site, A, is only 99~m away, but a building blocks it, so its best sector reaches the user at only $-97.1$~dBm. Site C is four times farther away, yet it has a direct line of sight and reaches the user at $-72.4$~dBm, 24.7~dB stronger. A rule that connects every user to the nearest site would put this user on a much weaker signal, while the twin serves it from sector C1.
+
+\begin{table}[H]
+\caption{Received power at the marked user from the best sector of each site}
+\label{tab:ue}
+\centering
+\footnotesize
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+\textbf{Site (sector)} & \textbf{RSRP (dBm)} & \textbf{Distance (m)} & \textbf{LOS} & \textbf{Role} \\
+\midrule
+A (A3) & $-97.1$ & 99 & no & nearest, blocked \\
+B (B2) & $-117.7$ & 273 & no & weakest \\
+C (C1) & $\mathbf{-72.4}$ & 399 & yes & \textbf{serving} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{fig_coverage.pdf}
+\caption{Best-sector received power (RSRP) over the campus}
+\label{fig:coverage}
+\end{figure}
+
+\subsection{Twin-assisted allocation}
+
+We placed 100 users at random 20 times and ran the three strategies on the same placements (Fig.~\ref{fig:strategies}, mean and 95\% confidence interval). In Fig.~\ref{fig:strategies}(a), the twin raises the average throughput from 6.48~Mbps with the fixed baseline to 10.92~Mbps, 69\% more than the fixed baseline and 26\% more than the random baseline (8.67~Mbps). The difference is larger for the weakest users: the worst 5\% receive no data with the fixed baseline and 0.05~Mbps with the random one, but 1.33~Mbps with the twin, the only strategy that gives every user a usable service.
+
+Two effects explain this gain. First, the nearest site is often not the best one: in a typical placement, 44 of the 100 users hear another sector a median 8.8~dB louder, as the user in Table~\ref{tab:ue} illustrates, and the twin serves them from that sector. Second, the graph coloring places clashing sectors on different PRBs, which lowers the interference per PRB by 5.14~dB compared with the fixed baseline, against 2.74~dB for the random one (Fig.~\ref{fig:strategies}(b)). Each effect helps on its own: on one placement, best-server association alone raises the average throughput from 4.29 to 5.93~Mbps, PRB coloring alone to 7.55~Mbps, and both together to 8.55~Mbps.
+
+Fig.~\ref{fig:strategies}(b) also shows that the random baseline has a higher average SINR (15.12~dB) than the twin (13.85~dB), yet a lower throughput. A user's SINR is averaged over its PRBs, and with random PRBs a few are almost free of interference while others are heavily interfered; the clean PRBs lift the average SINR, but the interfered ones carry little data. The twin instead gives each user moderately clean PRBs, which yields a slightly lower average SINR but more data in total.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_strategies.pdf}
+\caption{(a) Average and 5th-percentile throughput. (b) Average SINR, and interference reduction relative to the fixed baseline.}
+\label{fig:strategies}
+\end{figure}
+
+\subsection{Following the walker}
+
+We walked a person along two campus routes while 100 other users stayed in place. At every 2~m step the twin computes the received power from all nine sectors and applies the handover rule: the user moves to a neighboring sector once that sector is more than 3~dB stronger for two consecutive steps. In Fig.~\ref{fig:walks}, the lines show the received power from the strongest sectors, the shading shows the serving sector, and the triangles mark the handovers.
+
+\emph{Route~1} runs 391~m from the hostel area to the academic area (Fig.~\ref{fig:walk1}). Sector B2 serves the user for most of the way, at about $-75$ to $-80$~dBm, while A2 starts blocked at about $-115$~dBm and rises to about $-73$~dBm once the walker reaches open ground. Near 262~m, A2 becomes clearly stronger and the twin hands the user over; at about 285~m, B2's signal falls by more than 20~dB behind a building, so the handover happened just in time. With the fixed baseline the phone receives no data on 38\% of the steps, with the twin on none, and the average throughput rises from 4.6 to 12.5~Mbps.
+
+\emph{Route~2} runs 329~m from the hostel area to the sports area and is harder (Fig.~\ref{fig:walk2}). After 60~m, B2's signal drops below $-100$~dBm behind a building and the user moves to C1; at about 94~m A2 takes over, and at about 130~m the user returns to C1 for the rest of the walk. Here three sectors stay within a few dB of each other and change quickly between the buildings, so the return to C1 is a ping-pong handover that a larger margin or a longer time-to-trigger would avoid, a change the twin lets us test before applying it. Even so, the phone receives no data on 57\% of the steps with the fixed baseline and on only 0.2\% with the twin, and the average throughput rises from 3.5 to 12.7~Mbps.
+
+\begin{figure*}[t]
+\centering
+\subfloat[]{\includegraphics[width=0.48\textwidth]{fig_walk_r1.pdf}\label{fig:walk1}}
+\hfill
+\subfloat[]{\includegraphics[width=0.48\textwidth]{fig_walk.pdf}\label{fig:walk2}}
+\caption{R.}
+\label{fig:walks}
+\end{figure*}
+
+\subsection{What-if prediction}
+
+We asked the twin to predict the average throughput per user for four situations: the current network, twice as many users, one site switched off, and all users moved by about 30~m. To check these predictions, we simulated each situation again with 4~dB of random signal variation on every link, which stands for the gap between any model and reality and which the twin does not see.
+
+In Fig.~\ref{fig:whatif}, all four predictions fall within 0.9~Mbps of the re-simulated result and move in the same direction. Doubling the users roughly halves the throughput per user, from 8.55 to 4.72~Mbps, because each sector shares its PRBs among twice as many users. Switching off one site costs only about 9\%, because its neighbors cover most of its area, which makes it a candidate for switching off at night to save energy, and moving the users by about 30~m lowers the throughput by about 17\%. In every case the prediction is slightly below the re-simulated value, so the twin errs on the conservative side.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_whatif.pdf}
+\caption{what-if analysis}
+\label{fig:whatif}
+\end{figure}
+
+\subsection{Computational cost}
+
+On the laptop CPU, tracing the nine sectors to 100 users takes about 18~s, a campus coverage map about 2~s, and the full study about 25 minutes, using about 1~GB of memory. Rebuilding the interactive page from saved results takes about a second, so a planner or a learner can explore the results without new computation.
+
+\section{Conclusion}
+This work presented a predictive digital twin for a university campus 5G network and a complementary interactive 3D platform for learning mobile network concepts. The digital twin integrates the physical environment, radio propagation, user mobility, and 5G core network procedures to support site-specific experimentation and radio resource allocation. Across 20 random placements of 100 users, the proposed strategy improved average throughput by 69\% over fixed allocation and 26\% over random allocation, while achieving a mean throughput of 1.33 Mbps for the bottom 5\% of users. Its what-if predictions remained within 0.9 Mbps of re-simulations, and the proportion of walking-user steps without received data was reduced to less than 1\%. The current implementation relies partly on assumed building and vegetation characteristics and has not been validated against real-world network measurements. Future work will focus on calibrating the twin using campus measurements and integrating it with an open-source 5G testbed. Overall, the platforms provide a modular and accessible foundation for 5G experimentation and education.
+
+
+\begin{thebibliography}{99}
+
+\bibitem{nvidiaericsson}
+NVIDIA, ``Ericsson builds 5G network digital twins with NVIDIA Omniverse,'' NVIDIA Blog, Nov. 2021.
+
+\bibitem{tr28915}
+3GPP, ``Study on management aspects of Network Digital Twin,'' TR 28.915, Release 19.
+
+\bibitem{almasan2022}
+P. Almasan \emph{et al.}, ``Network digital twin: Context, enabling technologies, and opportunities,'' \emph{IEEE Commun. Mag.}, vol. 60, no. 11, pp. 22--27, 2022.
+
+\bibitem{aodt}
+NVIDIA, ``Aerial Omniverse Digital Twin (AODT),'' documentation.
+
+\bibitem{kritzinger2018}
+W. Kritzinger \emph{et al.}, ``Digital twin in manufacturing: A categorical literature review and classification,'' \emph{IFAC-PapersOnLine}, vol. 51, no. 11, pp. 1016--1022, 2018.
+
+\bibitem{tr38901}
+3GPP, ``Study on channel model for frequencies from 0.5 to 100 GHz,'' TR 38.901.
+
+\bibitem{sionna}
+J. Hoydis \emph{et al.}, ``Sionna RT: Differentiable ray tracing for radio propagation modeling,'' arXiv:2303.11103, 2023.
+
+\bibitem{bostontwin}
+P. Testolina, M. Polese, P. Johari, and T. Melodia, ``BostonTwin: The Boston digital twin for ray-tracing in 6G networks,'' in \emph{Proc. ACM Multimedia Systems Conf. (MMSys)}, 2024, pp. 441--447.
+
+\bibitem{deepmimo}
+A. Alkhateeb, ``DeepMIMO: A generic deep learning dataset for millimeter wave and massive MIMO applications,'' in \emph{Proc. Information Theory and Applications Workshop (ITA)}, 2019.
+
+\bibitem{itu3090}
+ITU-T, ``Digital twin network -- Requirements and architecture,'' Recommendation Y.3090, 2022.
+
+\bibitem{ietfndt}
+C. Zhou \emph{et al.}, ``Digital twin network: Concepts and reference architecture,'' IETF Internet-Draft, draft-irtf-nmrg-network-digital-twin-arch.
+
+\bibitem{kubetwin}
+D. Borsatti \emph{et al.}, ``KubeTwin: A digital twin framework for Kubernetes deployments at scale,'' \emph{IEEE Trans. Netw. Service Manag.}, vol. 21, no. 4, pp. 3889--3903, Aug. 2024.
+
+\bibitem{wodt}
+A. Ricci, A. Croatti, S. Mariani, S. Montagna, and M. Picone, ``Web of digital twins,'' \emph{ACM Trans. Internet Technol.}, vol. 22, no. 4, Art. 101, Nov. 2022.
+
+\bibitem{oai}
+N. Nikaein \emph{et al.}, ``OpenAirInterface: A flexible platform for 5G research,'' \emph{ACM SIGCOMM Comput. Commun. Rev.}, vol. 44, no. 5, pp. 33--38, 2014.
+
+\bibitem{srsran}
+I. Gomez-Miguelez \emph{et al.}, ``srsLTE: An open-source platform for LTE evolution and experimentation,'' in \emph{Proc. ACM WiNTECH}, 2016, pp. 25--32.
+
+\bibitem{colosseum}
+D. Villa \emph{et al.}, ``Colosseum as a digital twin: Bridging real-world experimentation and wireless network emulation,'' \emph{IEEE Trans. Mobile Comput.}, vol. 23, no. 10, Oct. 2024.
+
+\bibitem{netx}
+Mpirical, ``NetX.'' [Online]. Available: \url{https://www.mpirical.com/netx}
+
+\bibitem{osm}
+M. Haklay and P. Weber, ``OpenStreetMap: User-generated street maps,'' \emph{IEEE Pervasive Comput.}, vol. 7, no. 4, pp. 12--18, 2008.
+
+\bibitem{ts38331}
+3GPP, ``NR; Radio Resource Control (RRC); Protocol specification,'' TS 38.331.
+
+\bibitem{welsh1967}
+D. J. A. Welsh and M. B. Powell, ``An upper bound for the chromatic number of a graph and its application to timetabling problems,'' \emph{The Computer Journal}, vol. 10, no. 1, pp. 85--86, 1967.
+
+\end{thebibliography}
+\end{document}
