@@ -40,6 +40,7 @@ ROOT = engine.ROOT
 SECTOR_NAMES = [s["name"] for s in engine.default_sectors()]
 MAX_RAYS = int(float(os.environ.get("TWIN_MAX_RAYS", "1e6")))     # safety limit (rays per sector)
 MAX_UES = int(os.environ.get("TWIN_MAX_UES", "50"))               # safety limit (UEs per request)
+ANON = os.environ.get("TWIN_ANON") == "1"                         # the Docker image: no institute name in the replies
 RAY_CHOICES = tuple(r for r in (200_000, 1_000_000, 4_000_000) if r <= MAX_RAYS) or (200_000,)
 DEFAULT_RAYS = min(1_000_000, max(RAY_CHOICES))  # the page starts at the study's 1e6; 2e5 stays as a fast option
 PAGES_ORIGIN = "https://smrutee20.github.io"     # the GitHub Pages copy of the page (docs/index.html)
@@ -119,7 +120,7 @@ _map_cache = MapCache()
 
 
 SCENE_LABEL = {"v1": "twin v1 (study, OSM buildings)",
-               "v2": "twin v2 (buildings from the IITGN drawings + trees; vegetation loss to be calibrated)"}
+               "v2": f"twin v2 (buildings from the {'campus' if ANON else 'IITGN'} drawings + trees; vegetation loss to be calibrated)"}
 
 
 def _twin(scene="v1"):
@@ -238,7 +239,7 @@ async def _lifespan(app):
     yield
 
 
-app = FastAPI(title="IITGN 5G twin: Configure", lifespan=_lifespan)
+app = FastAPI(title=f"{'Campus' if ANON else 'IITGN'} 5G twin: Configure", lifespan=_lifespan)
 _extra_origins = [o.strip() for o in os.environ.get("TWIN_CORS_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=[PAGES_ORIGIN, "null", *_extra_origins],   # "null" = file:// page
                    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?", allow_methods=["GET", "POST"],
@@ -260,7 +261,7 @@ async def defaults():
                 gnb_xy=engine.site_xy(), rays=DEFAULT_RAYS, ray_choices=list(RAY_CHOICES), study_rays=engine.sc.RAYS_PER_SECTOR,
                 grid_m=engine.GRID_M, threshold_dbm=-110.0, max_ues=MAX_UES, frequency_hz=engine.sc.FREQUENCY_HZ,
                 bandwidth_hz=engine.sc.BANDWIDTH_HZ, num_prb=engine.sc.NUM_PRB,
-                category="A predictive digital twin of the IITGN campus 5G radio network.",
+                category=f"A predictive digital twin of {'a' if ANON else 'the IITGN'} campus 5G radio network.",
                 scenes={k: dict(label=v, available=engine.sc.SCENES[k].exists()) for k, v in SCENE_LABEL.items()})
 
 

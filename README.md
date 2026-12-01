@@ -22,7 +22,7 @@ Python and no GPU are needed: Sionna RT runs on the CPU.
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it.
 2. Run:
    ```
-   docker run -p 8765:8765 ghcr.io/smrutee20/5g-digital-twin
+   docker run -p 8765:8765 ghcr.io/smrutee20/atlas-demo
    ```
 3. Open http://localhost:8765 (or reload https://smrutee20.github.io/5G-digital-twin/, which then uses it).
    Stop with Ctrl+C.
@@ -43,12 +43,12 @@ Python and no GPU are needed: Sionna RT runs on the CPU.
 - **Safari:** it may block an https page from calling http://localhost. Open http://localhost:8765 instead.
 - **Check it:** http://localhost:8765/health. Run the Configure tests inside it:
   `docker exec <container> python server/test_configure.py`.
-- **Build it yourself:** `docker build -t 5g-digital-twin .`. `.github/workflows/docker.yml` builds linux/amd64 and
-  linux/arm64 on every push to `main` and pushes `ghcr.io/smrutee20/5g-digital-twin:latest`. The image's page is
+- **Build it yourself:** `docker build -t atlas-demo .`. `.github/workflows/docker.yml` builds linux/amd64 and
+  linux/arm64 on every push to `main` and pushes `ghcr.io/smrutee20/atlas-demo:latest`. The image's page is
   `viewer.html` + the data inside `docs/index.html` (`tools/build_site.py --twin-only`), so a local build and the
   CI build show the same twin as the website. (`data/study_v2/` is not in the repository.)
 - **One-time step after the first CI push:** a new GitHub package is private. Make it public: github.com/smrutee20 →
-  Packages → 5g-digital-twin → Package settings → Change visibility → Public. (`GITHUB_TOKEN` cannot do this.)
+  Packages → atlas-demo → Package settings → Change visibility → Public. (`GITHUB_TOKEN` cannot do this.)
 
 ## 1. Problem Statement
 

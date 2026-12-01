@@ -1,5 +1,5 @@
 # Build the twin's Docker image for linux/amd64 and linux/arm64 and push it to
-# ghcr.io/smrutee20/5g-digital-twin:latest on every push to main.
+# ghcr.io/smrutee20/atlas-demo:latest on every push to main.
 name: Docker image
 
 on:
@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  IMAGE: ghcr.io/smrutee20/5g-digital-twin
+  IMAGE: ghcr.io/smrutee20/atlas-demo
 
 jobs:
   build:
@@ -43,17 +43,17 @@ jobs:
             ${{ env.IMAGE }}:sha-${{ github.sha }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.description=IITGN 5G digital twin: 3D page and Configure server (Sionna RT on CPU)
+            org.opencontainers.image.description=ATLAS demo, campus 5G digital twin: 3D page and Configure server (Sionna RT on CPU)
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       # GITHUB_TOKEN cannot change a package's visibility. Make it public once by hand (see README):
-      # github.com/smrutee20 -> Packages -> 5g-digital-twin -> Package settings -> Change visibility -> Public.
+      # github.com/smrutee20 -> Packages -> atlas-demo -> Package settings -> Change visibility -> Public.
       - name: Check the image can be pulled without logging in
         run: |
           docker logout ghcr.io
           if docker manifest inspect "$IMAGE:latest" > /dev/null 2>&1; then
             echo "The image is public."
           else
-            echo "::warning::$IMAGE is private. Make it public once: Packages -> 5g-digital-twin -> Package settings -> Change visibility."
+            echo "::warning::$IMAGE is private. Make it public once: Packages -> atlas-demo -> Package settings -> Change visibility."
           fi

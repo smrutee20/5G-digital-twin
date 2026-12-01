@@ -1,5 +1,5 @@
 {
-  "_note": "Labels on the 3D campus view only, applied by run.py when twin.html is built. Keys are building ids of scenes/iitgn_v2/buildings.csv, which keeps the original OpenStreetMap names. Buildings, heights and radio results are not affected.",
+  "_note": "Labels on the 3D campus view only, applied by run.py when twin.html is built. Keys are building ids of scenes/iitgn_v2/buildings.csv, which keeps the original OpenStreetMap names. \"add\" puts a new label on a building that has none (at a point inside its footprint). Buildings, heights and radio results are not affected.",
   "rename": {
     "T001": "Jibaben Auditorium",
     "T003": "Jasubai Auditorium"
@@ -9,11 +9,21 @@
     "T016",
     "T039"
   ],
+  "add": {
+    "T007": "Block 4",
+    "T006": "Block 5",
+    "T011": "Block 6",
+    "T010": "Block 7"
+  },
   "_why": {
     "T001": "OSM: 300 Auditorium, Learning Theatre, 2 Degree Cafe",
     "T003": "OSM: 600 Auditorium and Nyasa School (2nd Floor)",
     "T013": "OSM: Research Park Block 09 (label removed)",
     "T016": "OSM: Medical Center, IITGN (label removed; Central Arcade T015 kept)",
-    "T039": "OSM: Dispensary (label removed)"
+    "T039": "OSM: Dispensary (label removed)",
+    "T006": "drawing: Block 05 (no label before)",
+    "T007": "drawing: Block 04 (no label before)",
+    "T010": "drawing: Block 07 (no label before)",
+    "T011": "drawing: Block 06 (no label before)"
   }
 }

@@ -55,30 +55,85 @@ def reuse_data():
     print(f"wrote twin.html from viewer.html and the data in docs/index.html ({len(data['twin']['routes'])} routes, twin {walk})")
 
 
+LEARN_URL = "https://anujjtiwari.github.io/SetuCity/"            # the one name left in the anonymous file (a link)
 # --anon: what the anonymous file must not contain anywhere (checked after the replacements)
 ANON_REPLACE = [(r"https?://anujjtiwari\.github\.io/SetuCity/?", "#"), (r"ghcr\.io/smrutee20/", ""),
                 (r"IIT ?Gandhinagar", "Campus"), (r"IITGN", "campus"), (r"Setu ?city", "learning platform"),
-                (r"smrutee20|anujjtiwari", "user")]
-ANON_FORBIDDEN = r"(?i)gandhinagar|iitgn|setu ?city|smrutee|anujj|github\.io"
+                (r"smrutee20|anujjtiwari", "user"), (r"Lal ?Minar", "the tower"), (r"Sabarmati", "the river")]
+ANON_FORBIDDEN = r"(?i)gandhinagar|iitgn|setu ?city|smrutee|anujj|github\.io|lal ?minar|sabarmati"
+# the page's anonymise() in Python (viewer.html), so the names are not in the file at all, not only hidden
+ANON_ROUTE = {"Hostels → Lal Minar": "Hostel area → Academic area", "Hostels → Sports complex": "Hostel area → Sports area",
+              "Academic area → Guest house": "Academic area → Guest house area"}
+ANON_AREA = [(r"(?i)hostel|student lounge|mini library|old mess", "Hostel area"),
+             (r"(?i)academic|auditorium|^block \d$", "Academic area")]
+ANON_RENAME, ANON_DROP = {"Central Arcade": "Medical center"}, r"(?i)lal minar|sabarmati|river|tower"
+
+
+def anonymise_data(d):
+    """What viewer.html's anonymise() does when the page opens, done on the data before it goes into the file.
+    Returns the names that were taken out (they are then checked to be nowhere in the file)."""
+    gone = set()
+    for r in d["twin"]["routes"]:
+        r["name"] = ANON_ROUTE.get(r["name"], f"Route {r['id']}")
+        r.pop("places", None)
+    c = d.get("context")
+    if c:
+        labels, areas = [], {}
+        for name, x, y, *rest in c["labels"]:
+            area = next((a for pat, a in ANON_AREA if re.search(pat, name)), None)
+            if re.search(ANON_DROP, name) or area:
+                gone.add(name)
+                if area:
+                    areas.setdefault(area, []).append((x, y))
+            else:
+                if name in ANON_RENAME:
+                    gone.add(name)
+                labels.append([ANON_RENAME.get(name, name), x, y, *rest])
+        for name, p in areas.items():
+            labels.append([name, round(sum(q[0] for q in p) / len(p), 1), round(sum(q[1] for q in p) / len(p), 1)])
+        c["labels"] = labels
+        if "lalminar" in c.get("zones", {}):
+            c["zones"]["tower"] = dict(c["zones"].pop("lalminar"), label="Tower")
+        c["source"] = "OpenStreetMap contributors (ODbL)"
+    if d.get("pcap"):
+        clean = lambda s: re.sub(r"(?i)iitgn", "campus", str(s))
+        d["pcap"]["captures"] = [clean(s) for s in d["pcap"].get("captures", [])]
+        for fr in d["pcap"].get("frames", []):
+            fr["capture"] = clean(fr["capture"])
+        return gone - {"Guest House", "Indoor Sports Complex"}           # generic words, fine as text
 
 
 def write_anon():
-    """twin_anon.html: the anonymous mode switched on in the file, and the names taken out of its text."""
+    """twin_anon.html: the anonymous mode switched on in the file, the page data anonymised, and the institute,
+    landmark, user and link names taken out of its text (comments and code included)."""
     page = SRC.read_text(encoding="utf-8")
     flag = "const ANON_BUILD = false;"
     assert page.count(flag) == 1, "viewer.html: ANON_BUILD flag not found"
     page = page.replace(flag, "const ANON_BUILD = true;")
+    start = page.index(MARK) + len(MARK)
+    data, end = json.JSONDecoder().raw_decode(page[start:])
+    gone = anonymise_data(data)
+    page = page[:start] + json.dumps(data, ensure_ascii=False).replace("</", "<\\/") + page[start + end:]
+    # the page's anonymise() is not needed (data already done), and its lists hold the names
+    a = page.index("function anonymise(D) {")
+    b = page.index("\n  return D;\n}\n", a) + len("\n  return D;\n}\n")
+    page = page[:a] + "function anonymise(D) { return D; }       // done when the file was built\n" + page[b:]
     page = page.replace("<title>IITGN 5G Twin</title>", "<title>Campus 5G Digital Twin</title>")
     page = page.replace("<h1>IIT Gandhinagar 5G digital twin</h1>", "<h1>Campus 5G Digital Twin</h1>")
-    page = re.sub(ANON_REPLACE[0][0], ANON_REPLACE[0][1], page)      # the link first, then the button's class / id
-    page = page.replace("setucity", "learnlink")
+    # the learning-platform button keeps its link (it must open); the link is set aside, the names taken out of
+    # everything else, then the link is put back. Its text on the page is "Interactive learning platform".
+    hold = "\x00LEARN_URL\x00"
+    page = page.replace(LEARN_URL, hold)
+    page = page.replace("setucity", "learnlink")                    # the button's class / id
     for pat, new in ANON_REPLACE[1:]:
         page = re.sub(pat, new, page, flags=re.I)
-    left = sorted(set(re.findall(ANON_FORBIDDEN, page)))
+    low = page.lower()
+    left = sorted(set(re.findall(ANON_FORBIDDEN, page)) | {n for n in gone if n.lower() in low})
+    page = page.replace(hold, LEARN_URL)
     if left:
         sys.exit(f"twin_anon.html still contains {left}")
     ANON_OUT.write_text(page, encoding="utf-8", newline="\n")
-    print(f"wrote {ANON_OUT.name} (anonymous mode on, {ANON_OUT.stat().st_size / 1e6:.1f} MB)")
+    print(f"wrote {ANON_OUT.name} (anonymous mode on, data anonymised, {ANON_OUT.stat().st_size / 1e6:.1f} MB)")
 
 
 def main():

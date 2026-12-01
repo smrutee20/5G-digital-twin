@@ -332,8 +332,7 @@ if (ANON) {                                   // here, before the 3D library, so
   document.querySelector("header h1").textContent = ANON_TITLE;
   document.querySelector("#twinTitle h2").textContent = "Digital twin: campus (ray-traced)";
   const a = document.getElementById("setucity");
-  a.textContent = "Interactive learning platform"; a.href = "#";
-  a.removeAttribute("target"); a.removeAttribute("rel"); a.onclick = e => e.preventDefault();
+  a.textContent = "Interactive learning platform";        // the link itself still opens (new tab)
 }
 // The anonymous version of the page data (called on DATA before anything is drawn from it).
 function anonymise(D) {
@@ -344,7 +343,7 @@ function anonymise(D) {
   if (C) {
     // one label per area, at the middle of the buildings it replaces (the lounge, library and mess are in the
     // hostel area); named landmarks are removed
-    const AREA = [[/hostel|student lounge|mini library|old mess/i, "Hostel area"], [/academic|auditorium/i, "Academic area"]];
+    const AREA = [[/hostel|student lounge|mini library|old mess/i, "Hostel area"], [/academic|auditorium|^block \d$/i, "Academic area"]];
     const RENAME = { "Central Arcade": "Medical center" }, DROP = /lal minar|sabarmati|river|tower/i;
     const labels = [], areas = {};
     for (const [name, x, y, ...rest] of C.labels) {
@@ -1748,7 +1747,7 @@ async function cfgInit() {
       ? `<div class="runbox"><b>Run Configure on your computer:</b> start the local server (Docker image), then reload this page.</div>`
       : STATIC_SITE
       ? `<div class="runbox"><b>Run Configure on your computer:</b>
-           <code>docker run -p 8765:8765 ghcr.io/smrutee20/5g-digital-twin</code>
+           <code>docker run -p 8765:8765 ghcr.io/smrutee20/atlas-demo</code>
            then reload this page (or open <a href="${LOCAL_SERVER}" target="_blank" rel="noopener">${LOCAL_SERVER}</a>).</div>`
       : `<div class="alert">Configure needs the local server (see README)</div>`;
     return;

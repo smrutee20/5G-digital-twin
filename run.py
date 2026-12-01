@@ -135,7 +135,7 @@ def label_building(name, x, y, feats):
 
 
 def apply_label_overrides(context):
-    """Rename / hide 3D campus labels by building id (data/label_overrides.json). Page only: buildings.csv,
+    """Rename / hide / add 3D campus labels by building id (data/label_overrides.json). Page only: buildings.csv,
     the scene and every radio result keep the OSM names and geometry."""
     if not (LABEL_OVERRIDES.exists() and FOOTPRINTS_V2.exists() and context.get("labels")):
         return
@@ -152,8 +152,13 @@ def apply_label_overrides(context):
         if bid in rename:
             done.append(f"{name!r} -> {rename[bid]!r} ({bid})"); name = rename[bid]
         out.append([name, x, y, *rest])
+    shapes = {bid: poly for bid, _, poly in feats}
+    for bid, text in ov.get("add", {}).items():                       # new labels on buildings that had none
+        if bid in shapes:
+            c = shapes[bid].representative_point()
+            out.append([text, round(c.x, 1), round(c.y, 1)]); done.append(f"added {text!r} ({bid})")
     context["labels"] = out
-    missing = (set(rename) | hide) - {d.rsplit("(", 1)[1].rstrip(")") for d in done}
+    missing = (set(rename) | hide | set(ov.get("add", {}))) - {d.rsplit("(", 1)[1].rstrip(")") for d in done}
     print("4. labels:", "; ".join(done) + (f"; not found: {sorted(missing)}" if missing else ""))
 
 
