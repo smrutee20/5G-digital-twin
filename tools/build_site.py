@@ -26,8 +26,14 @@ Docker image (Dockerfile):  python tools/build_site.py --twin-only
 Anonymous copy (double-blind demo):  add --anon to any of the above, e.g. python tools/build_site.py --reuse-data --anon
   Also writes twin_anon.html: twin.html with ANON_BUILD = true (the page's anonymous mode, as twin.html?anon=1) and the
   institute, user and link names taken out of the file itself (comments and data included). docs/index.html is not
-  affected by --anon. Without --twin-only, --anon also writes docs/atlas/index.html: the static GitHub Pages copy of
-  twin_anon.html (as docs/index.html is of twin.html), served at https://smrutee20.github.io/5G-digital-twin/atlas/.
+  affected by --anon. Without --twin-only, --anon also writes
+    docs/atlas/twin/index.html  the static GitHub Pages copy of twin_anon.html (as docs/index.html was of twin.html),
+                                served at https://smrutee20.github.io/5G-digital-twin/atlas/twin/
+    docs/atlas/index.html       the ATLAS landing page (the QR code's address, .../atlas/): two cards, the twin
+                                (./twin/) and the learning platform, from tools/atlas_landing/landing.html with the
+                                two preview pictures (tools/atlas_landing/*_preview.jpg) put in as data URIs
+  Both are checked: nothing loaded from outside the file, and none of the names (the landing page may link only to
+  the learning platform and the GitHub repository: LANDING_LINKS).
 
 docs/screenshots/ is left as it is. GitHub Pages: Settings -> Pages -> branch main, folder /docs.
 """
@@ -41,7 +47,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC, OUT = ROOT / "twin.html", ROOT / "docs" / "index.html"
 DATA_PAGE = ROOT / "site_backup" / "_main_backup.html"          # the main page (static copy), kept outside docs/: holds the twin data
 ANON_OUT = ROOT / "twin_anon.html"
-ANON_SITE = ROOT / "docs" / "atlas" / "index.html"           # the anonymous copy on GitHub Pages: .../atlas/
+ANON_SITE = ROOT / "docs" / "atlas" / "twin" / "index.html"  # the anonymous copy on GitHub Pages: .../atlas/twin/
+LANDING_SRC = ROOT / "tools" / "atlas_landing" / "landing.html"  # the ATLAS landing page (template) ...
+LANDING_OUT = ROOT / "docs" / "atlas" / "index.html"          # ... published at .../atlas/ (the QR code points here)
 MARK = "const DATA = "
 LOCAL_SERVER = '"http://localhost:8765"'                       # viewer.html's LOCAL_SERVER (the Docker image)
 
@@ -116,6 +124,35 @@ def anonymise_data(d):
         return gone - {"Guest House", "Indoor Sports Complex"}           # generic words, fine as text
 
 
+REPO_URL = "https://github.com/smrutee20/5G-digital-twin"
+LANDING_LINKS = (LEARN_URL, REPO_URL)                           # the only outside addresses the landing page may hold
+LANDING_PICTURES = {"{{TWIN_PREVIEW}}": "twin_preview.jpg", "{{SETUCITY_PREVIEW}}": "setucity_preview.jpg"}
+
+
+def write_landing():
+    """docs/atlas/index.html: the landing page template with its two preview pictures put in as data URIs, checked to
+    load nothing from outside and to hold no names other than its two links (and the learning platform's own name)."""
+    import base64
+    page = LANDING_SRC.read_text(encoding="utf-8")
+    for key, name in LANDING_PICTURES.items():
+        assert page.count(key) == 1, f"{LANDING_SRC.name}: {key} not found once"
+        b64 = base64.b64encode((LANDING_SRC.parent / name).read_bytes()).decode("ascii")
+        page = page.replace(key, "data:image/jpeg;base64," + b64)
+    checked = page
+    for url in LANDING_LINKS:
+        checked = checked.replace(url, "")
+    checked = re.sub(r"Setu(<b>)?City(</b>)?", "", checked)          # the platform's name on its card is allowed
+    problems = sorted(set(re.findall(r"https?://[^\s\"'<>)]+", checked)))      # any other outside address
+    problems += re.findall(r'<script[^>]+src=|<link[^>]+href="(?!data:)|<img[^>]+src="(?!data:)|@import|url\((?!data:)', checked)
+    problems += sorted(set(re.findall(ANON_FORBIDDEN, checked)))
+    if problems:
+        sys.exit(f"{LANDING_OUT.relative_to(ROOT)}: outside resources or names left: {problems}")
+    LANDING_OUT.parent.mkdir(parents=True, exist_ok=True)
+    LANDING_OUT.write_text(page, encoding="utf-8", newline="\n")
+    print(f"wrote {LANDING_OUT.relative_to(ROOT)} ({LANDING_OUT.stat().st_size / 1e3:.0f} kB), landing page (links: ./twin/, "
+          "the learning platform, the GitHub repository)")
+
+
 def write_anon():
     """twin_anon.html: the anonymous mode switched on in the file, the page data anonymised, and the institute,
     landmark, user and link names taken out of its text (comments and code included)."""
@@ -163,7 +200,7 @@ def write_static(page, out):
     if problems:
         sys.exit(f"{out.relative_to(ROOT)} would load outside resources: {sorted(set(problems))}")
 
-    out.parent.mkdir(exist_ok=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page, encoding="utf-8", newline="\n")
     print(f"wrote {out.relative_to(ROOT)} ({out.stat().st_size / 1e6:.1f} MB), static (no server calls)")
 
@@ -182,6 +219,7 @@ def main():
     if anon:
         write_anon()
         write_static(ANON_OUT.read_text(encoding="utf-8"), ANON_SITE)
+        write_landing()
     # docs/index.html is a redirect to ./atlas/ now, so the main page is no longer written there (see the NOTE at the
     # top). To restore the main page at the site root, uncomment the first line; the second refreshes the backup
     # (and the data the Docker image is built from) after a full run with new data.
