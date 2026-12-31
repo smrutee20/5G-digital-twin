@@ -20,7 +20,8 @@ Docker image (Dockerfile):  python tools/build_site.py --twin-only
 Anonymous copy (double-blind demo):  add --anon to any of the above, e.g. python tools/build_site.py --reuse-data --anon
   Also writes twin_anon.html: twin.html with ANON_BUILD = true (the page's anonymous mode, as twin.html?anon=1) and the
   institute, user and link names taken out of the file itself (comments and data included). docs/index.html is not
-  affected by --anon.
+  affected by --anon. Without --twin-only, --anon also writes docs/atlas/index.html: the static GitHub Pages copy of
+  twin_anon.html (as docs/index.html is of twin.html), served at https://smrutee20.github.io/5G-digital-twin/atlas/.
 
 docs/screenshots/ is left as it is. GitHub Pages: Settings -> Pages -> branch main, folder /docs.
 """
@@ -33,6 +34,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC, OUT = ROOT / "twin.html", ROOT / "docs" / "index.html"
 ANON_OUT = ROOT / "twin_anon.html"
+ANON_SITE = ROOT / "docs" / "atlas" / "index.html"           # the anonymous copy on GitHub Pages: .../atlas/
 MARK = "const DATA = "
 LOCAL_SERVER = '"http://localhost:8765"'                       # viewer.html's LOCAL_SERVER (the Docker image)
 
@@ -140,6 +142,25 @@ def write_anon():
     print(f"wrote {ANON_OUT.name} (anonymous mode on, data anonymised, {ANON_OUT.stat().st_size / 1e6:.1f} MB)")
 
 
+def write_static(page, out):
+    """The GitHub Pages copy of a page: STATIC_SITE = true, and checked to load nothing from outside the file."""
+    flag = "const STATIC_SITE = false;"
+    assert page.count(flag) == 1, "viewer.html: STATIC_SITE flag not found"
+    page = page.replace(flag, "const STATIC_SITE = true;")
+    page = page.replace('"http://127.0.0.1:8765"', "null")          # the (unused) local-server address
+
+    assert page.count(LOCAL_SERVER) == 1, "viewer.html: LOCAL_SERVER not found"
+    checked = page.replace(LOCAL_SERVER, "")                        # the one allowed address (see step 2)
+    problems = [p for p in ("127.0.0.1", "localhost:", "file://", "/Users/") if p in checked]
+    problems += re.findall(r'<script[^>]+src=|<link[^>]+href="(?!data:)|<img[^>]+src="(?!data:)', checked)
+    if problems:
+        sys.exit(f"{out.relative_to(ROOT)} would load outside resources: {sorted(set(problems))}")
+
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(page, encoding="utf-8", newline="\n")
+    print(f"wrote {out.relative_to(ROOT)} ({out.stat().st_size / 1e6:.1f} MB), static (no server calls)")
+
+
 def main():
     anon = "--anon" in sys.argv
     if "--twin-only" in sys.argv:
@@ -153,23 +174,8 @@ def main():
         subprocess.run([sys.executable, "run.py"], cwd=ROOT, check=True)
     if anon:
         write_anon()
-    page = SRC.read_text(encoding="utf-8")
-
-    flag = "const STATIC_SITE = false;"
-    assert page.count(flag) == 1, "viewer.html: STATIC_SITE flag not found"
-    page = page.replace(flag, "const STATIC_SITE = true;")
-    page = page.replace('"http://127.0.0.1:8765"', "null")          # the (unused) local-server address
-
-    assert page.count(LOCAL_SERVER) == 1, "viewer.html: LOCAL_SERVER not found"
-    checked = page.replace(LOCAL_SERVER, "")                        # the one allowed address (see step 2)
-    problems = [p for p in ("127.0.0.1", "localhost:", "file://", "/Users/") if p in checked]
-    problems += re.findall(r'<script[^>]+src=|<link[^>]+href="(?!data:)|<img[^>]+src="(?!data:)', checked)
-    if problems:
-        sys.exit(f"docs/index.html would load outside resources: {sorted(set(problems))}")
-
-    OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(page, encoding="utf-8", newline="\n")
-    print(f"wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size / 1e6:.1f} MB), static (no server calls)")
+        write_static(ANON_OUT.read_text(encoding="utf-8"), ANON_SITE)
+    write_static(SRC.read_text(encoding="utf-8"), OUT)
 
 
 if __name__ == "__main__":
