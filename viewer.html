@@ -91,6 +91,21 @@ footer { margin: 12px 16px 16px; background: var(--panel); border: 1px solid var
 .pane td.on, .pane th.on { background: #e8f0fe; font-weight: 700; }
 .pane { padding: 10px 12px; height: 100%; overflow: auto; font-size: 13px; }
 .pane h3 { font-size: 13px; margin: 12px 0 4px; }
+/* the Strategies tab */
+.stbar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 8px 0; }
+.stpick label { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; color: var(--ink2); }
+.stcard { border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; margin: 6px 0; font-size: 12.5px; line-height: 1.45; cursor: pointer; }
+.stcard.sel { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--ink); }
+.stcard b { display: block; font-size: 13px; margin-bottom: 2px; }
+.sttag { color: var(--ink2); font-size: 12px; margin-top: 2px; } .sttag span { font-weight: 600; color: var(--ink); }
+.stnote { background: #f6f8fb; border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; margin: 8px 0 4px; font-size: 12.5px; }
+.stnote ul { margin: 4px 0 0; padding-left: 18px; } .stnote li { margin: 2px 0; }
+.pane .sttable td, .pane .sttable th { white-space: normal; vertical-align: top; }
+.stcdf { width: 100%; max-width: 520px; display: block; } .stcdf text { font-size: 10px; fill: var(--ink2); }
+.stcdf .g { stroke: #e3e7ec; stroke-width: 1; } .stcdf .h { stroke: var(--ink2); stroke-width: 1; stroke-dasharray: 3 3; }
+.stleg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; margin: 2px 0; } .stleg span { display: inline-flex; gap: 4px; align-items: center; }
+.stlegend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 3px 0 8px; vertical-align: -1px; }
+.stchip svg { flex: none; }
 /* the Configure tab */
 /* in this tab the 3D view takes the full width and the settings panel sits below it */
 body.cfg main { grid-template-columns: 1fr; }
@@ -118,6 +133,24 @@ body.cfg #netSection { display: none; }
 .cfgstatus.err { color: var(--hl); font-weight: 600; }
 #cfgTable tr { cursor: pointer; }
 #cfgTable tr.sel td { background: #fdecec; }
+.cfgtarang { font-size: 12px; color: var(--ink2); margin: 0 0 8px; } .cfgtarang a { font-weight: 600; }
+.cfgchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+.chip.on { background: #eef4ff; border-color: #93b4f5; color: #1e40af; cursor: pointer; }
+.chip.on.edit { background: #1e40af; border-color: #1e40af; color: #fff; }
+.chip.on button { padding: 0 2px 0 4px; border: 0; background: none; color: inherit; font-weight: 700; line-height: 1; }
+.chip.on button:disabled { opacity: .35; cursor: default; }
+.chip.add { color: var(--ink2); border-style: dashed; }
+.chip.off { color: #a2a9b4; background: var(--muted); border-style: dotted; cursor: not-allowed; text-decoration: line-through; }
+.cfgoff { color: #8a93a3; margin: 0 0 6px; }
+.cfginfo { font-size: 12px; background: #f6f8fb; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
+.cfginfo table { margin: 4px 0; } .cfginfo td, .cfginfo th { padding: 0 10px 0 0; text-align: left; }
+.cfgform.cfgop { grid-template-columns: auto 1fr; }
+.cfgslide { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.cfgform .cfgslide input { flex: 1; padding: 0; border: 0; } .cfgslide output { min-width: 58px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.cfgtowers tr[data-tower] { cursor: pointer; } .cfgtowers tr[data-tower]:hover td { background: #f3f6fb; }
+#cfgBusy { top: 10px; left: 50%; transform: translateX(-50%); font-weight: 600; z-index: 6; }
+#cfAddTower[aria-pressed="true"] { background: #1e40af; border-color: #1e40af; color: #fff; }
 .runbox { font-size: 13px; line-height: 1.5; color: #1e293b; background: #eef4ff; border: 1px solid #bfd3fb; border-radius: 8px; padding: 10px 12px; max-width: 460px; }
 .runbox code { display: block; margin: 6px 0; padding: 6px 8px; background: #fff; border: 1px solid #d6e2fb; border-radius: 6px; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; user-select: all; overflow-wrap: anywhere; }
 .alert { display: inline-block; font-size: 12px; font-weight: 600; color: #1e40af; background: #eef4ff; border: 1px solid #bfd3fb; border-radius: 6px; padding: 4px 10px; }
@@ -443,6 +476,7 @@ function label(text, color, size) {
 }
 
 // sites (mast + head + label) and sectors (an arrow in the direction the antenna points + its name)
+const defaultSiteObjs = [];                                // hidden while the Configure tab draws its own towers
 for (const [site, s] of Object.entries(T.sites)) {
   const [x, y] = s.xy, h = s.height_m;
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2, h, 10), new THREE.MeshStandardMaterial({ color: 0x8a939e }));
@@ -450,12 +484,14 @@ for (const [site, s] of Object.entries(T.sites)) {
   const head = new THREE.Mesh(new THREE.SphereGeometry(4, 16, 12), new THREE.MeshBasicMaterial({ color: siteColor(site) }));
   head.position.copy(V(x, y, h)); scene.add(head);
   const l = label(`Site ${site} · gNB-${site}`, siteColor(site), 46); l.position.copy(V(x, y, h + 70)); scene.add(l);
+  defaultSiteObjs.push(mast, head, l);
 }
 for (const s of SECTORS) {
   const a = s.az * Math.PI / 180, t = s.tilt * Math.PI / 180;
   const dir = V(Math.cos(a) * Math.cos(t), Math.sin(a) * Math.cos(t), -Math.sin(t)).normalize();
   scene.add(new THREE.ArrowHelper(dir, V(...s.pos), 60, new THREE.Color(siteColor(s.site)).getHex(), 14, 9));
   const l = label(sn(s.name), siteColor(s.site), 26); l.position.copy(V(...s.pos).add(dir.clone().multiplyScalar(80))); scene.add(l);
+  defaultSiteObjs.push(l);
 }
 
 // the walking person with the phone, its route (dots on the road), and the line from the phone to its serving sector.
@@ -934,10 +970,10 @@ if (TASKS.scenario) {
 // ---- UEs on the map: a ball per UE, coloured by its serving site, and a line to its serving sector
 const ueGroup = new THREE.Group(); scene.add(ueGroup);
 let ueBalls = [];
-function drawUEs(xy, serving, selected) {
+function drawUEs(xy, serving, selected, secs = SECTORS, colourOf = siteColor) {   // secs: the Strategies tab's re-run towers
   ueGroup.clear(); ueBalls = [];
   xy.forEach(([x, y], u) => {
-    const s = SECTORS[serving[u]], colour = siteColor(s.site), chosen = u === selected;
+    const s = secs[serving[u]], colour = colourOf(s.site), chosen = u === selected;
     const ball = new THREE.Mesh(new THREE.SphereGeometry(chosen ? 10 : 6, 12, 10),
                                 new THREE.MeshBasicMaterial({ color: chosen ? 0xdc2626 : colour }));
     ball.position.copy(V(x, y, 5)); ball.userData.u = u;
@@ -959,55 +995,219 @@ function frameCamera(xy) {                                 // overview of the si
   controls.update();
 }
 
-// ---- the Strategies tab
-const DESCRIBE = {
-  B1: "Nearest site, the sector pointing at the UE; a fixed block of 12 PRBs per UE, counted from PRB 0 in every sector.",
-  B2: "Nearest site, the sector pointing at the UE; 12 random PRBs per UE.",
-  Twin: "The strongest sector from the ray tracing; strongly interfering sectors get different PRBs.",
-};
-let strategy = "Twin", selectedUE = null;
+// ---- the Strategies tab: a learning view of radio resource allocation strategies (no strategy is singled out)
+// Data: DATA.tasks.allocation (tools/export_strategies.py: the allocation study's grid, results/study/alloc_grid.csv,
+// 20 placements x 100 UEs, 1000 TTIs with fading; CDFs and PRB maps of the same runs). With the local server,
+// POST /allocate re-runs every combination on the current towers (one placement).
+const ALLOC = TASKS.allocation || null;
+const SG = [
+  { key: "a", title: "1. Association: which sector serves a user", options: [
+    { id: "nearest", name: "Nearest site", short: "Nearest site",
+      text: "The user is served by the closest site, by the sector whose antenna points most nearly at the user. Distance is all that counts: buildings and trees are ignored.",
+      practice: "Teaching baseline.",
+      gpp: "Not a 3GPP rule. Phones pick cells from measured signal, not distance (TS 38.304)." },
+    { id: "best_server", name: "Strongest signal (best-server)", short: "Strongest signal",
+      text: "The user is served by the sector it receives most strongly, using the ray-traced received power. So the decision takes buildings, reflections and antenna patterns into account.",
+      practice: "Close to how phones choose cells (RSRP-based, with offsets and hysteresis).",
+      gpp: "Cell selection and reselection on RSRP (TS 38.304); handover on measurement reports, e.g. event A3 (TS 38.331)." }],
+    notice: ["With nearest site, the weakest 5 % of users get almost 0 Mbps in every combination (at most 0.52 Mbps). With strongest signal they get 1.2–7.0 Mbps under equal share, round robin and PF.",
+             "The mean is higher with strongest signal in 18 of the 20 plan × scheduler combinations. The exception is FFR with equal share or round robin, where nearest site is slightly higher (by 0.35 Mbps). With the fixed plan under PF and Max-C/I, strongest signal is slightly higher, but the difference isn't statistically reliable.",
+             "Under Max-C/I the weakest users get almost nothing with either rule (at most 0.27 Mbps)."] },
+  { key: "p", title: "2. PRB plan: which PRBs each sector uses",
+    intro: "Reuse-1 means every sector may use the whole 100 MHz band (273 PRBs), so neighbouring sectors can interfere on the same PRB. Fixed and random are two ways of choosing the PRBs under reuse-1.",
+    options: [
+    { id: "reuse1_fixed", name: "Reuse-1, fixed", short: "Fixed",
+      text: "Every sector counts its PRBs from PRB 0. Lightly loaded neighbours therefore pile onto the same PRBs and interfere as much as possible.",
+      practice: "Teaching baseline.",
+      gpp: "Which PRBs a cell uses is left to the vendor; TS 38.214 defines only how an allocation is signalled." },
+    { id: "reuse1_random", name: "Reuse-1, random", short: "Random",
+      text: "Every sector picks its PRBs at random. Collisions with neighbours then happen by chance rather than every time.",
+      practice: "Teaching baseline.",
+      gpp: "Which PRBs a cell uses is left to the vendor; TS 38.214 defines only how an allocation is signalled." },
+    { id: "ffr", name: "Fractional frequency reuse (FFR)", short: "FFR",
+      text: "Users with low SINR (below 0 dB) are cell-edge users. They get a sub-band that neighbouring sectors don't use: one third of the band, split three ways (reuse-3). Cell-centre users share the rest of the band.",
+      practice: "Used via inter-cell coordination (ICIC over X2/Xn, TS 36.423 / 38.423), mainly in LTE; less common in 5G NR.",
+      gpp: "Neighbours exchange interference information over X2 (LTE, TS 36.423) or Xn (NR, TS 38.423)." },
+    { id: "sfr", name: "Soft frequency reuse (SFR)", short: "SFR",
+      text: "Each sector sends its own third of the band at full power to cell-edge users (SINR below 3 dB). It sends the other two thirds to centre users at 6 dB less power. Every sector uses the whole band, but its neighbours' main thirds arrive weaker.",
+      practice: "Used via inter-cell coordination (ICIC over X2/Xn, TS 36.423 / 38.423), mainly in LTE; less common in 5G NR.",
+      gpp: "In LTE, a cell can tell its neighbours which PRBs it sends at high power (RNTP, TS 36.423)." },
+    { id: "colouring", name: "Interference-graph colouring", short: "Colouring",
+      text: "The ray tracing gives how strongly each pair of sectors interferes; that is the interference graph. Sectors choose their PRBs in turn, busiest first, each taking the PRBs least used by the sectors it interferes with most. This is greedy and largest-first, in the spirit of Welsh–Powell.",
+      practice: "Research/vendor-style interference coordination.",
+      gpp: "Not specified by 3GPP; vendor or SON features built on X2/Xn exchange and UE measurements." }],
+    notice: ["With strongest signal, fixed gives the lowest mean under equal share, round robin and PF (e.g. 7.32 Mbps with equal share), and colouring the highest mean with every scheduler (e.g. 10.51 vs 9.27 Mbps for random, with equal share).",
+             "Random gives the weakest 5 % slightly more under equal share (2.30 vs 2.01 Mbps), but the difference isn't statistically reliable.",
+             "FFR and SFR leave some PRBs unused (PRB use 45.9 % and 47.2 % vs 48.5 %)."] },
+  { key: "s", title: "3. Scheduler: which user gets each PRB inside a sector", options: [
+    { id: "rr", name: "Round robin", short: "Round robin",
+      text: "Every TTI, the sector deals its PRBs to its users in turn, starting one user further along each time. It ignores the channel.",
+      practice: "Simple fair baseline.", gpp: "Schedulers are vendor-specific; 3GPP does not specify one." },
+    { id: "equal", name: "Equal share", short: "Equal share",
+      text: "Each user keeps the same fixed block of the sector's PRBs every TTI, whether its channel is good or bad at that moment.",
+      practice: "Teaching baseline.", gpp: "Schedulers are vendor-specific." },
+    { id: "pf", name: "Proportional fair (PF)", short: "PF",
+      text: "Each PRB goes to the user whose rate on it now is highest compared with that user's own recent average. Users therefore tend to be served when their channel is better than usual for them.",
+      practice: "Common default in real base stations; baseline in 3GPP evaluations (TR 36.814).", gpp: "Vendor-specific." },
+    { id: "maxci", name: "Max-C/I", short: "Max-C/I",
+      text: "Each PRB goes to the user with the highest rate on it right now. This maximises the sector's total throughput.",
+      practice: "Throughput upper bound; starves cell-edge users.", gpp: "Vendor-specific; used in studies as an upper bound." }],
+    notice: ["Figures for strongest signal + colouring. Round robin and equal share give the same mean (10.50 vs 10.51 Mbps); round robin gives the weakest 5 % a little more (2.34 vs 2.01).",
+             "PF reaches 18.81 Mbps, with 6.69 for the weakest 5 %. It gains by serving users when their channel is good, not by using more PRBs.",
+             "Max-C/I gives the highest mean (21.47) but the weakest 5 % get almost nothing (0.03 Mbps; Jain's index 0.31).",
+             "PRB use is the same for every scheduler: the PRB plan decides which PRBs are on."] },
+];
+const ST_METRICS = [["mean throughput (Mbps)", "Mean throughput (Mbps)"], ["5th-percentile throughput (Mbps)", "Weakest 5 % (Mbps)"],
+                    ["median throughput (Mbps)", "Median (Mbps)"], ["Jain's index", "Jain's fairness index"],
+                    ["mean SINR (dB)", "Average SINR (dB)"], ["PRB utilisation (%)", "PRB use (%)"]];
+const ST_LINES = [["#3d5a80", ""], ["#b5651d", "7 4"], ["#5b8c5a", "2 3"], ["#8e5c9e", "9 3 2 3"]];   // compare: colour + dash
+const STR = { a: "nearest", p: "reuse1_fixed", s: "rr", mode: "explore", compare: [], source: "pre", live: null, busy: false, msg: "" };
+let strategy = null, selectedUE = null;                    // strategy: #strategy=B1|B2|Twin (old links)
+const optOf = (g, id) => SG.find(x => x.key === g).options.find(o => o.id === id);
+const comboKey = (a, p, s) => `${a}/${p}/${s}`;
+const curCombo = () => comboKey(STR.a, STR.p, STR.s);
+const comboName = k => { const [a, p, s] = k.split("/"); return `${optOf("a", a).short} · ${optOf("p", p).short} · ${optOf("s", s).short}`; };
+const stSrc = () => (STR.source === "live" && STR.live ? STR.live : ALLOC);
+const stCombos = () => (STR.mode === "compare" ? STR.compare : [curCombo()]);
+const b64i8 = s => { const b = atob(s), a = new Int8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = (b.charCodeAt(i) << 24) >> 24; return a; };
+const stSectors = () => (STR.source === "live" && STR.live ? STR.live.sectors.map(s => ({ name: s.name, site: s.site, pos: [s.x, s.y, s.height_m] }))
+                                                           : SECTORS);
+const stColour = site => (typeof towerColor === "function" && !/^[ABC]$/.test(site) ? towerColor(site) : siteColor(site));
+
 function showStrategy() {
-  const S = TASKS.strategies;
-  if (!S) { $("stratPane").innerHTML = "Run the full study (tasks 1, 6 and 7) to fill this tab."; return; }
-  const st = S.strategies[strategy];
-  drawUEs(S.ue_xy, st.serving, selectedUE);
-  const names = Object.keys(S.kpis), metrics = Object.keys(S.kpis.B1);
-  $("stratPane").innerHTML = `<h2>Strategies</h2>
-    <div class="group" style="margin:8px 0">${names.map(n => `<button data-strategy="${n}" aria-pressed="${n === strategy}">${stn(n)}</button>`).join("")}</div>
-    <h3>PRBs used by each sector (${stn(strategy)})</h3><canvas id="prbGrid"></canvas>
-    <h3>Results (${S.drops} placements)</h3>
-    <table><tr><th></th>${names.map(n => `<th class="${n === strategy ? "on" : ""}">${stn(n)}</th>`).join("")}</tr>
-    ${metrics.map(k => `<tr><td>${k}</td>${names.map(n => `<td class="${n === strategy ? "on" : ""}">${fmt(S.kpis[n][k][0])} ± ${fmt(S.kpis[n][k][1])}</td>`).join("")}</tr>`).join("")}</table>`;
-  document.querySelectorAll("[data-strategy]").forEach(b => b.onclick = () => { strategy = b.dataset.strategy; showStrategy(); });
-  drawPrbGrid(st.prb_plan);
+  if (!ALLOC) { $("stratPane").innerHTML = "Run task 11 and tools/export_strategies.py to fill this tab."; return; }
+  const src = stSrc(), P1 = src.placement, combos = stCombos();
+  drawUEs(P1.ue_xy, P1.serving[STR.a], selectedUE, stSectors(), stColour);
+  const group = g => `<h3>${g.title}</h3>${g.intro ? `<p class="small">${g.intro}</p>` : ""}
+    ${g.options.map(o => `<div class="stcard ${STR[g.key] === o.id ? "sel" : ""}" data-pick="${g.key}:${o.id}" role="button" tabindex="0" aria-pressed="${STR[g.key] === o.id}">
+      <b>${o.name}</b><div>${o.text}</div>
+      <div class="sttag"><span>Used in practice?</span> ${o.practice}</div><div class="sttag"><span>3GPP</span> ${o.gpp}</div></div>`).join("")}
+    <div class="stnote"><b>What to notice</b><ul>${g.notice.map(t => `<li>${t}</li>`).join("")}</ul></div>`;
+  const sel = g => `<label>${{ a: "Association", p: "PRB plan", s: "Scheduler" }[g.key]}<select data-sel="${g.key}">${g.options.map(o =>
+    `<option value="${o.id}" ${STR[g.key] === o.id ? "selected" : ""}>${o.short}</option>`).join("")}</select></label>`;
+  const fmtStat = (v, k) => v == null ? "–" : `${fmt(v[0], 2)}${v[1] != null ? ` ± ${fmt(v[1], 2)}` : ""}`;
+  const live = STR.source === "live" && STR.live;
+  $("stratPane").innerHTML = `<h2>Radio resource allocation strategies</h2>
+    <p class="small">Pick one option per group, or compare up to four combinations. All of them run on the same ${src.drops > 1 ? `${src.drops} user placements (${src.ues_per_drop} users each)` : `placement (${src.ues_per_drop} users)`}, with the same fading.
+      Numbers: ${src.drops > 1 ? "mean ± 95 % CI over the placements, " : "one placement, "}${src.ttis} TTIs each${src.drops > 1 ? ", from results/study/alloc_grid.csv" : ""}.</p>
+    <div class="stbar"><span class="group"><button data-src="pre" aria-pressed="${!live}">Precomputed (${ALLOC.drops} placements)</button><button data-src="live" aria-pressed="${!!live}" ${STR.live ? "" : "disabled"} title="${STR.live ? "" : "re-run first (needs the local server)"}">Current towers</button></span>
+      <button id="stRerun" ${STR.busy ? "disabled" : ""} hidden>Re-run on the current towers</button><span class="small" id="stMsg">${esc(STR.msg)}</span></div>
+    <div class="stbar stpick">${SG.map(sel).join("")}</div>
+    <div class="stbar"><span class="group"><button data-mode="explore" aria-pressed="${STR.mode === "explore"}">One combination</button><button data-mode="compare" aria-pressed="${STR.mode === "compare"}">Compare 2–4</button></span>
+      ${STR.mode === "compare" ? `<button id="stAdd" ${STR.compare.includes(curCombo()) || STR.compare.length >= 4 ? "disabled" : ""}>Add ${esc(comboName(curCombo()))}</button>` : ""}</div>
+    ${STR.mode === "compare" ? `<div class="cfgchips">${STR.compare.map((k, i) => `<span class="chip stchip"><svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="${ST_LINES[i][0]}" stroke-width="2" stroke-dasharray="${ST_LINES[i][1]}"/></svg>${esc(comboName(k))}<button data-rm="${k}" title="remove">×</button></span>`).join("")}</div>
+      ${STR.compare.length < 2 ? `<p class="small">Choose a combination above and add it; compare 2–4 combinations.</p>` : ""}` : ""}
+    ${combos.length ? `<table class="sttable"><tr><th></th>${combos.map(k => `<th>${esc(comboName(k))}</th>`).join("")}</tr>
+      ${ST_METRICS.map(([k, l]) => `<tr><td>${l}</td>${combos.map(c => `<td>${fmtStat(src.stats[c] && src.stats[c][k], k)}</td>`).join("")}</tr>`).join("")}</table>
+      <h3>Throughput CDF <span class="small">(${src.cdf_ues} users${src.drops > 1 ? `, all ${src.drops} placements` : ""})</span></h3><div id="stCdf"></div>` : ""}
+    <h3>PRB map per sector <span class="small">(${esc(comboName(curCombo()))}; placement 1, TTI 1 of ${src.ttis})</span></h3>
+    <canvas id="prbGrid"></canvas>
+    <div class="small stlegend"><span class="sw" style="background:#eef0f4"></span>off <span class="sw" style="background:#7a8699"></span>on (sector colour)
+      ${STR.p === "sfr" ? `<span class="sw" style="background:#c4cad3"></span>on at 6 dB less power` : ""}${STR.p === "ffr" ? `<span class="sw" style="background:#2f3640"></span>cell-edge sub-band` : ""}
+      ${selectedUE != null ? `<span class="sw" style="background:#dc2626"></span>UE ${selectedUE + 1}'s PRBs` : " · click a user on the campus to see its PRBs"}.
+      ${STR.s === "equal" ? "Equal share: every TTI looks like this." : "This scheduler gives the PRBs out again every TTI; this is the first one."}</div>
+    ${SG.map(group).join("")}
+    <p class="small">These numbers include fast fading and 1000 TTIs. The paper's Table I (6.48, 8.67 and 10.92 Mbps for nearest + fixed, nearest + random and strongest signal + colouring, all with equal share) used an older static model with no fading. Both are in results/study.</p>`;
+  document.querySelectorAll("[data-pick]").forEach(c => c.onclick = () => { const [g, id] = c.dataset.pick.split(":"); STR[g] = id; showStrategy(); });
+  document.querySelectorAll("[data-sel]").forEach(s => s.onchange = () => { STR[s.dataset.sel] = s.value; showStrategy(); });
+  document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { STR.mode = b.dataset.mode; showStrategy(); });
+  document.querySelectorAll("[data-src]").forEach(b => b.onclick = () => { STR.source = b.dataset.src; selectedUE = null; showStrategy(); frameCamera(stSrc().placement.ue_xy); });
+  document.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { STR.compare = STR.compare.filter(k => k !== b.dataset.rm); showStrategy(); });
+  if ($("stAdd")) $("stAdd").onclick = () => { STR.compare.push(curCombo()); showStrategy(); };
+  serverReady.then(s => { const b = $("stRerun"); if (b && s != null) { b.hidden = false; b.onclick = stRerun; } });
+  if (combos.length) drawCdf(combos, src);
+  drawPrbGrid(src);
   showUE();
 }
-function drawPrbGrid(plan) {
-  const c = $("prbGrid"), left = 46, w = 2, h = 13;
-  c.width = left + plan[0].length * w; c.height = plan.length * h + 2;
+
+// one throughput CDF chart (SVG): one line per combination (colour + dash), legend, hover readout
+function drawCdf(combos, src) {
+  const W = 420, H = 210, L = 38, R = 10, T = 8, B = 30, box = $("stCdf");
+  const xmax = Math.max(1, ...combos.map(k => src.cdf[k][99])) * 1.05;          // to the 99th percentile
+  const X = v => L + (W - L - R) * Math.min(v, xmax) / xmax, Y = q => T + (H - T - B) * (1 - q);
+  const step = xmax > 40 ? 10 : xmax > 16 ? 5 : xmax > 6 ? 2 : 1;
+  let s = `<svg viewBox="0 0 ${W} ${H}" class="stcdf" role="img" aria-label="throughput CDF">`;
+  for (let v = 0; v <= xmax; v += step) s += `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}" class="g"/><text x="${X(v)}" y="${H - B + 13}" text-anchor="middle">${v}</text>`;
+  for (const q of [0, 0.25, 0.5, 0.75, 1]) s += `<line x1="${L}" x2="${W - R}" y1="${Y(q)}" y2="${Y(q)}" class="g"/><text x="${L - 4}" y="${Y(q) + 3}" text-anchor="end">${q}</text>`;
+  s += `<text x="${(L + W - R) / 2}" y="${H - 3}" text-anchor="middle">throughput per user (Mbps)</text><text x="10" y="${(T + H - B) / 2}" text-anchor="middle" transform="rotate(-90 10 ${(T + H - B) / 2})">share of users</text>`;
+  combos.forEach((k, i) => {
+    const [c, d] = STR.mode === "compare" ? ST_LINES[i] : ST_LINES[0];
+    const pts = src.cdf[k].map((v, j) => `${X(v).toFixed(1)},${Y(j / 100).toFixed(1)}`).join(" ");
+    s += `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="${d}"/>`;
+  });
+  s += `<line id="stHover" y1="${T}" y2="${H - B}" class="h" visibility="hidden"/><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" id="stHit"/></svg>
+    <div class="stleg">${combos.map((k, i) => { const [c, d] = STR.mode === "compare" ? ST_LINES[i] : ST_LINES[0];
+      return `<span><svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="${c}" stroke-width="2" stroke-dasharray="${d}"/></svg>${esc(comboName(k))}</span>`; }).join("")}</div>
+    <div class="small" id="stRead">Hover the chart to read the share of users below a throughput.</div>`;
+  box.innerHTML = s;
+  const svgEl = box.querySelector("svg"), hit = $("stHit"), hov = $("stHover");
+  hit.onmousemove = e => {
+    const r = svgEl.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, v = Math.max(0, (x - L) / (W - L - R) * xmax);
+    hov.setAttribute("x1", X(v)); hov.setAttribute("x2", X(v)); hov.setAttribute("visibility", "visible");
+    $("stRead").innerHTML = `Below ${v.toFixed(1)} Mbps: ` + combos.map(k => { const q = src.cdf[k], n = q.filter(t => t < v).length;
+      return `${esc(comboName(k))} ${n >= 101 ? "100" : n} %`; }).join(" · ");
+  };
+  hit.onmouseleave = () => hov.setAttribute("visibility", "hidden");
+}
+
+function drawPrbGrid(src) {
+  const c = $("prbGrid"), secs = stSectors(), K = src.n_prb, left = 46, w = 2, h = 13;
+  const cls = b64i8(src.placement.prb_class[`${STR.a}/${STR.p}`]), own = b64i8(src.placement.owner_tti1[curCombo()]);
+  c.width = left + K * w; c.height = secs.length * h + 2;
   c.style.width = "100%"; c.style.maxWidth = c.width + "px";
   const g = c.getContext("2d");
   g.font = "11px system-ui, sans-serif"; g.textBaseline = "middle";
-  plan.forEach((row, s) => {
-    g.fillStyle = css("--ink2"); g.fillText(sn(NAMES[s]), 0, s * h + h / 2 + 1);
-    row.forEach((ue, k) => {
-      g.fillStyle = ue < 0 ? "#eef0f4" : ue === selectedUE ? "#dc2626" : siteColor(NAMES[s][0]);
-      g.fillRect(left + k * w, s * h + 1, w, h - 2);
-    });
+  secs.forEach((s, i) => {
+    g.fillStyle = css("--ink2"); g.fillText(sn(s.name), 0, i * h + h / 2 + 1);
+    const col = stColour(s.site);
+    for (let k = 0; k < K; k++) {
+      const v = cls[i * K + k], o = own[i * K + k];
+      g.globalAlpha = 1;
+      g.fillStyle = v === 0 ? "#eef0f4" : selectedUE != null && o === selectedUE ? "#dc2626" : v === 3 ? "#2f3640" : col;
+      if (v === 2 && !(selectedUE != null && o === selectedUE)) g.globalAlpha = 0.35;
+      g.fillRect(left + k * w, i * h + 1, w, h - 2);
+    }
   });
+  g.globalAlpha = 1;
 }
+
 function showUE() {
-  const S = TASKS.strategies, u = selectedUE, panel = $("uePanel");
+  const src = stSrc(), u = selectedUE, panel = $("uePanel"), P1 = src.placement;
   panel.classList.toggle("empty", u == null);
   if (u == null) { panel.innerHTML = `<div class="alert">Select a UE</div>`; return; }
-  const order = NAMES.map((n, i) => i).sort((a, b) => S.rsrp_dbm[u][b] - S.rsrp_dbm[u][a]);
-  const serving = S.strategies[strategy].serving[u];
-  panel.innerHTML = `<b>UE ${u + 1}</b>
-    <table><tr><td><b>sector</b></td><td><b>RSRP</b></td><td><b>SINR</b></td><td><b>path</b></td></tr>
-    ${order.map(i => `<tr style="${i === serving ? "font-weight:700" : ""}"><td><span class="dot" style="background:${siteColor(NAMES[i][0])}"></span>${sn(NAMES[i])}${i === serving ? " ← " + stn(strategy) : ""}</td>
-      <td>${S.rsrp_dbm[u][i] < -250 ? "no path" : fmt(S.rsrp_dbm[u][i]) + " dBm"}</td><td>${S.rsrp_dbm[u][i] < -250 ? "–" : fmt(S.sinr_db[u][i]) + " dB"}</td>
-      <td>${S.los[u][i] ? "LOS" : "NLOS"}</td></tr>`).join("")}</table>
-    ${Object.keys(S.strategies).map(n => `${stn(n)}: ${sn(NAMES[S.strategies[n].serving[u]])}, ${fmt(S.strategies[n].throughput_mbps[u])} Mbps`).join("<br>")}`;
+  const secs = stSectors(), combos = [...new Set([curCombo(), ...(STR.mode === "compare" ? STR.compare : [])])];
+  panel.innerHTML = `<b>UE ${u + 1}</b> <span class="small">placement 1</span>
+    <table><tr><td><b>association</b></td><td><b>serving sector</b></td></tr>
+    ${SG[0].options.map(o => { const s = secs[P1.serving[o.id][u]];
+      return `<tr><td>${o.short}</td><td><span class="dot" style="background:${stColour(s.site)}"></span>${sn(s.name)}</td></tr>`; }).join("")}</table>
+    <table><tr><td><b>combination</b></td><td><b>Mbps</b></td><td><b>SINR</b></td></tr>
+    ${combos.map(k => { const t = P1.throughput_mbps[k][u], q = P1.sinr_db[k][u];
+      return `<tr><td>${esc(comboName(k))}</td><td>${fmt(t, 2)}</td><td>${q == null ? "no PRB" : fmt(q) + " dB"}</td></tr>`; }).join("")}</table>`;
+}
+
+// with the local server: every combination on the current towers (the Configure tab's coverage layer, or the default
+// towers when that tab has not been opened), 100 new random outdoor users, one placement
+async function stRerun() {
+  STR.busy = true; STR.msg = "Re-running on the current towers (tracing 100 users at the study's ray count, then 40 combinations × 1000 TTIs; about a minute) …"; showStrategy();
+  try {
+    let body;
+    const d0 = typeof CF !== "undefined" && CF.defaults ? CF.defaults : await api("/defaults");
+    const rays = Math.min(1000000, Math.max(...d0.ray_choices));     // the study's 1e6 (fewer rays leave users without a path)
+    if (typeof CF !== "undefined" && CF.defaults) {
+      const l = ensureLayer()[CF.layer];
+      if (!l) throw new Error("no tower carries a generation (Configure tab)");
+      body = { sectors: sectorsForRun(), carrier: carrierOf(l), ue: clone(CF.ue), scene: twinScene() };
+    } else {
+      body = { sectors: d0.sectors, ue: d0.ue, scene: twinScene() };
+    }
+    STR.live = await api("/allocate", { ...body, n_ues: 100, seed: 1, rays });
+    STR.source = "live"; selectedUE = null;
+    const noPath = STR.live.placement.sinr_db["best_server/reuse1_fixed/equal"].filter(v => v == null).length;
+    STR.msg = `Current towers: ${STR.live.sectors.length} sectors, ${STR.live.ues_per_drop} new random users, one placement (no CI), ${raysText(rays)}, ${STR.live.elapsed_s} s.`
+      + (noPath ? ` ${noPath} user${noPath > 1 ? "s" : ""} got no PRB (no traced path to any sector) and count as 0 Mbps.` : "");
+    frameCamera(STR.live.placement.ue_xy);
+  } catch (e) { STR.msg = "Could not re-run: " + e.message; }
+  STR.busy = false; showStrategy();
 }
 
 // ---- the What-if tab
@@ -1042,12 +1242,12 @@ function setTab(t) {
   [$("stratPane"), $("uePanel")].forEach(el => show(el, t === "strategies"));
   show($("whatifPane"), t === "whatif");
   if (mob) { go(cur, false); setView(view); return; }
-  if (t === "strategies") { showStrategy(); frameCamera(TASKS.strategies ? TASKS.strategies.ue_xy : []); }
+  if (t === "strategies") { showStrategy(); frameCamera(ALLOC ? stSrc().placement.ue_xy : []); }
   if (t === "whatif") { showCase(); frameCamera(TASKS.whatif ? TASKS.whatif.cases[whatifCase].ue_xy : []); }
 }
 document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
 document.querySelector('[data-view="overview"]').addEventListener("click", () => {
-  if (tab === "strategies" && TASKS.strategies) frameCamera(TASKS.strategies.ue_xy);
+  if (tab === "strategies" && ALLOC) frameCamera(stSrc().placement.ue_xy);
   if (tab === "whatif" && TASKS.whatif) frameCamera(TASKS.whatif.cases[whatifCase].ue_xy);
 });
 
@@ -1064,11 +1264,15 @@ renderer.domElement.addEventListener("pointerup", e => {
   showStrategy();
 });
 
-// twin.html#tab=strategies&strategy=B1&ue=5 or #tab=whatif&case=site%20B%20off opens that view
+// twin.html#tab=strategies&combo=best_server/colouring/pf&ue=5 or #tab=whatif&case=site%20B%20off opens that view
+// (old links: strategy=B1 / B2 / Twin open nearest + fixed / nearest + random / strongest signal + colouring, equal share)
 {
   const h = decodeURIComponent(location.hash);
   const get = k => (h.match(new RegExp(k + "=([^&]+)")) || [])[1];
   if (get("strategy")) strategy = get("strategy");
+  const OLD = { B1: "nearest/reuse1_fixed/equal", B2: "nearest/reuse1_random/equal", Twin: "best_server/colouring/equal" };
+  const combo = get("combo") || OLD[strategy];
+  if (combo && combo.split("/").length === 3) [STR.a, STR.p, STR.s] = combo.split("/");
   if (get("ue")) selectedUE = +get("ue") - 1;
   if (get("case")) whatifCase = get("case");
   if (get("tab")) setTab(get("tab"));
@@ -1705,28 +1909,81 @@ if (log) nfRefresh();
 </script>
 <script>
 // ======================================================================= the Configure tab
-// Choose antenna settings and place UEs; the local server (server/, python -m server) re-runs Sionna RT and returns
-// per-UE RSRP / serving sector / SINR / LOS and a coverage map. Unlike the other tabs, nothing here is precomputed.
+// Towers (gNBs: position, height, 3 sectors) with an operator and one or more generations each, and UEs. The local
+// server (server/, python -m server) re-runs Sionna RT for one coverage layer (operator + generation + band +
+// bandwidth: the towers that share that carrier) and returns per-UE RSRP / serving sector / SINR / LOS and a coverage
+// map. Operator profiles (bands, bandwidths, Tx power and tilt ranges with defaults): config/operators.yaml, served by
+// GET /operators. Without a server the tab shows the study's precomputed configuration (read-only).
+const TARANG_URL = "https://tarangsanchar.gov.in/emfportal";
+const GENS = ["2G", "3G", "4G", "5G"];
 const CF = {
-  defaults: null, sectors: [], ue: null, rays: 1000000, threshold: -110,
+  defaults: null, ops: null, sectors: [], ue: null, rays: 1000000, threshold: -110,
   ues: [], nextId: 1, selected: null, gnb: "All", gnbXY: null, posWarn: {},
+  // id -> { operator, gens: { "5G": { band, bandwidth_mhz, tx_power_dbm, tilt_deg }, ... }, edit (the generation
+  // being edited), groundH (height off a roof), rooftop }
+  towers: {}, layer: null, nextTower: 4, adding: false,
   applied: null,          // the settings of the last Run (what the coverage map and UE numbers were computed with)
   result: null, coverage: null, busy: false, queued: false, dirty: false, status: "", statusKind: "",
 };
-const cfgGroup = new THREE.Group(), cfgUEs = new THREE.Group(), cfgArrows = new THREE.Group();
-cfgGroup.add(cfgArrows, cfgUEs); cfgGroup.visible = false; scene.add(cfgGroup);
+const cfgGroup = new THREE.Group(), cfgUEs = new THREE.Group(), cfgArrows = new THREE.Group(), cfgTowers = new THREE.Group();
+cfgGroup.add(cfgArrows, cfgUEs, cfgTowers); cfgGroup.visible = false; scene.add(cfgGroup);
 const covCanvas = document.createElement("canvas"), covTex = new THREE.CanvasTexture(covCanvas);
 covTex.magFilter = THREE.NearestFilter;
 const covMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: covTex, transparent: true, depthWrite: false }));
 covMesh.rotation.x = -Math.PI / 2; covMesh.visible = false; cfgGroup.add(covMesh);
 const defaultArrows = [];                                  // the precomputed sector arrows: hidden while configuring
 scene.traverse(o => { if (o instanceof THREE.ArrowHelper) defaultArrows.push(o); });
+const cfgBusy = document.createElement("div");             // "Updating coverage…" on the 3D view
+cfgBusy.className = "overlay"; cfgBusy.id = "cfgBusy"; cfgBusy.hidden = true; stage.parentElement.appendChild(cfgBusy);
 const clone = o => JSON.parse(JSON.stringify(o));
 // set by the campus-layers script below (scene switch and layer toggles); defaults when it is absent
 const twinScene = () => (typeof LAY === "undefined" ? "v1" : LAY.scene);
 const coverageLayerOn = () => typeof LAY === "undefined" || LAY.heat;      // the "Show radio heat map" button
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const raysText = r => (r >= 1e6 ? `${r / 1e6}e6` : `${r / 1e5}e5`) + " rays";
+
+// ---- towers and operator profiles
+const towerOf = n => (n.includes("-") ? n.split("-")[0] : n[0]);          // "A60" -> A, "T4-1" -> T4
+const TOWER_COLORS = ["#7c3aed", "#db2777", "#0891b2", "#ca8a04", "#4d7c0f", "#c2410c", "#0f766e", "#be123c", "#6d28d9"];
+const towerColor = id => (/^[ABC]$/.test(id) ? siteColor(id) : TOWER_COLORS[(parseInt(id.slice(1)) - 4) % TOWER_COLORS.length]);
+const towerName = id => (/^[ABC]$/.test(id) ? "gNB-" + id : "Tower " + id);
+const towerIds = () => Object.keys(CF.gnbXY);
+const towerSectors = id => CF.sectors.filter(s => towerOf(s.name) === id);
+const opLabel = op => (CF.ops && CF.ops.operators[op] ? CF.ops.operators[op].label : op);
+const genProfile = (op, g) => CF.ops.operators[op].generations[g];
+const fmtBw = mhz => (mhz < 1 ? `${Math.round(mhz * 1000)} kHz` : `${mhz} MHz`);
+const firstGen = op => ["5G", "4G", "3G", "2G"].find(g => genProfile(op, g).available);   // 5G first
+function genDefaults(op, g, band) {
+  const p = genProfile(op, g), b = band || p.default_band;
+  return { band: b, bandwidth_mhz: p.bands[b].bandwidth_mhz.default, tx_power_dbm: p.tx_power_dbm.default, tilt_deg: p.tilt_deg.default };
+}
+const layerKey = (op, g, p) => `${op}|${g}|${p.band}|${p.bandwidth_mhz}`;
+function layers() {                                        // key -> { op, gen, band, bw, towers }
+  const L = {};
+  for (const id of towerIds()) {
+    const t = CF.towers[id];
+    for (const g of GENS) if (t.gens[g]) {
+      const k = layerKey(t.operator, g, t.gens[g]);
+      (L[k] = L[k] || { key: k, op: t.operator, gen: g, band: t.gens[g].band, bw: t.gens[g].bandwidth_mhz, towers: [] }).towers.push(id);
+    }
+  }
+  return L;
+}
+function ensureLayer() { const L = layers(); if (!L[CF.layer]) CF.layer = Object.keys(L)[0] || null; return L; }
+const layerText = l => `${opLabel(l.op)} · ${l.gen} ${l.band} · ${fmtBw(l.bw)}`;
+function carrierOf(l) {                                    // the carrier sent to the server
+  const b = genProfile(l.op, l.gen).bands[l.band];
+  return { generation: l.gen, frequency_hz: Math.round(b.frequency_mhz * 1e6), bandwidth_hz: Math.round(l.bw * 1e6), scs_khz: b.scs_khz ?? null };
+}
+function defaultTowers() {                                 // the three study sites: the paper's model, unchanged
+  const out = {};
+  for (const id of Object.keys(CF.defaults.gnb_xy)) {
+    const s = CF.defaults.sectors.find(x => x.name[0] === id);
+    out[id] = { operator: "study", gens: { "5G": { ...genDefaults("study", "5G"), tx_power_dbm: s.power_dbm, tilt_deg: s.downtilt_deg } },
+                edit: "5G", groundH: s.height_m, rooftop: false };
+  }
+  return out;
+}
 
 // ---- talking to the server
 async function api(path, body) {
@@ -1739,23 +1996,21 @@ async function cfgInit() {
   if (CF.defaults) return;
   try {
     await serverReady;
-    CF.defaults = await api("/defaults");
+    const d = await api("/defaults");
+    CF.ops = await api("/operators");
+    CF.defaults = d;
   } catch (e) {
-    // no server (e.g. the GitHub Pages copy and no container running): one short box; the tab's controls are not
-    // drawn and clicks on the campus do nothing (they need CF.defaults)
-    $("cfgPane").innerHTML = STATIC_SITE && ANON
-      ? `<div class="runbox"><b>Run Configure on your computer:</b> start the local server (Docker image), then reload this page.</div>`
-      : STATIC_SITE
-      ? `<div class="runbox"><b>Run Configure on your computer:</b>
-           <code>docker run -p 8765:8765 ghcr.io/smrutee20/atlas-demo</code>
-           then reload this page (or open <a href="${LOCAL_SERVER}" target="_blank" rel="noopener">${LOCAL_SERVER}</a>).</div>`
-      : `<div class="alert">Configure needs the local server (see README)</div>`;
+    // no server (e.g. the GitHub Pages copy and no container running): the precomputed configuration, read-only
+    CF.defaults = null; cfgDrawStatic(); cfgSiteView();
+    if (typeof applyLayers === "function") applyLayers();
     return;
   }
   CF.defaults.gnb_xy = CF.defaults.gnb_xy || Object.fromEntries(Object.entries(T.sites).map(([k, v]) => [k, v.xy]));
   CF.sectors = clone(CF.defaults.sectors); CF.ue = clone(CF.defaults.ue); CF.gnbXY = clone(CF.defaults.gnb_xy);
+  CF.towers = defaultTowers(); CF.layer = layerKey("study", "5G", CF.towers.A ? CF.towers.A.gens["5G"] : {});
   CF.rays = CF.defaults.rays; CF.threshold = CF.defaults.threshold_dbm;
-  cfgDrawPane(); cfgDrawArrows(); cfgDrawDefaults();
+  ensureLayer(); cfgDrawPane(); cfgDrawArrows(); cfgDrawTowers(); cfgDrawDefaults(); cfgSiteView();
+  if (typeof applyLayers === "function") applyLayers();
   run(true);
 }
 
@@ -1763,50 +2018,59 @@ async function cfgInit() {
 async function run(withCoverage) {
   if (!CF.defaults) return;
   if (withCoverage) {
-    CF.applied = { sectors: sectorsForRun(), ue: clone(CF.ue), rays: CF.rays, scene: twinScene() }; CF.dirty = false;
+    const l = ensureLayer()[CF.layer];
+    if (!l) { setStatus("No tower carries a generation: add one", "err"); return; }
+    CF.applied = { sectors: sectorsForRun(), ue: clone(CF.ue), rays: CF.rays, scene: twinScene(), carrier: carrierOf(l), layerText: layerText(l) };
+    CF.dirty = false;
     if ($("cfgDirty")) $("cfgDirty").hidden = true;
   }
   if (!CF.applied) return;
   if (CF.busy) { CF.queued = CF.queued === "cov" || withCoverage ? "cov" : "ue"; return; }
   CF.busy = true;
-  const sent = CF.applied;
-  setStatus("Running …");
+  const sent = CF.applied, { layerText: _, ...body } = sent;
+  setStatus(withCoverage ? "Updating coverage …" : "Running …"); busyOverlay(withCoverage);
   try {
-    const res = await api("/simulate", { ...CF.applied, ues: CF.ues.map(u => ({ id: u.id, x: u.x, y: u.y })),
+    const res = await api("/simulate", { ...body, ues: CF.ues.map(u => ({ id: u.id, x: u.x, y: u.y })),
                                          coverage: withCoverage, threshold_dbm: CF.threshold });
     CF.result = res;
-    if (res.coverage) CF.coverage = { ...res.coverage, rays: sent.rays };
-    setStatus("", "");
+    if (res.coverage) CF.coverage = { ...res.coverage, rays: sent.rays, layerText: sent.layerText };
+    setStatus(withCoverage ? `Coverage updated for ${sent.layerText} (${res.cache === "hit" ? "from the cache" : res.elapsed_s + " s"})` : "", "");
   } catch (e) { setStatus("Server error: " + e.message, "err"); }
-  CF.busy = false;
+  CF.busy = false; busyOverlay(false);
   cfgDrawResults();
   const q = CF.queued; CF.queued = false;
   if (q) run(q === "cov");
 }
 function setStatus(text, kind = "") { CF.status = text; CF.statusKind = kind; const s = $("cfgStatus"); if (s) { s.textContent = text; s.className = "cfgstatus " + kind; } }
+function busyOverlay(on) { cfgBusy.textContent = "Updating coverage …"; cfgBusy.hidden = !on || tab !== "configure"; }
 
-// ---- the right pane: sector and UE settings, buttons, the UE table
+// ---- the pane: towers (operator, generations), UE settings, run, the UE table
+const tarangNote = () => `<div class="cfgtarang">Want the real towers? Find your campus towers on
+  <a href="${TARANG_URL}" target="_blank" rel="noopener">Tarang Sanchar →</a></div>`;
 function opts(list, v) { return list.map(o => `<option ${String(o) === String(v) ? "selected" : ""}>${o}</option>`).join(""); }
 function cfgDrawPane() {
-  const u = CF.ue, all = CF.gnb === "All", targets = gnbSectors();
+  if (CF.gnb !== "All" && !CF.gnbXY[CF.gnb]) CF.gnb = "All";
+  const u = CF.ue, all = CF.gnb === "All", targets = gnbSectors(), ids = towerIds(), L = ensureLayer();
   const same = k => { const v = [...new Set(targets.map(x => String(x[k])))]; return v.length === 1 ? v[0] : null; };
   const num = (k, step) => { const v = same(k); return `<input data-g="${k}" type="number" step="${step}" ${v == null ? 'placeholder="mixed"' : `value="${v}"`}>`; };
   const sel = (k, list) => { const v = same(k); return `<select data-g="${k}">${v == null ? '<option value="" selected>mixed</option>' : ""}${opts(list, v)}</select>`; };
   $("cfgPane").innerHTML = `<div class="cfgcols">
-    <div><h3>gNB <select id="cfGnb">${["All", "A", "B", "C"].map(g => `<option value="${g}" ${g === CF.gnb ? "selected" : ""}>${g === "All" ? "All gNBs" : "gNB-" + g}</option>`).join("")}</select></h3>
+    <div>${tarangNote()}
+      <h3>Tower <select id="cfGnb">${["All", ...ids].map(g => `<option value="${g}" ${g === CF.gnb ? "selected" : ""}>${g === "All" ? "All towers" : towerName(g)}</option>`).join("")}</select>
+        <button id="cfAddTower" aria-pressed="${CF.adding}" title="then click the campus where the tower goes">+ Tower</button>
+        ${all ? "" : `<button id="cfDelTower" ${ids.length < 2 ? "disabled" : ""} title="delete ${towerName(CF.gnb)}">Delete</button>`}</h3>
       <div class="cfgform">
-        <label>x (m)</label><input data-p="0" type="number" step="1" ${all ? 'disabled placeholder="per gNB"' : `value="${CF.gnbXY[CF.gnb][0]}"`}>
-        <label>y (m)</label><input data-p="1" type="number" step="1" ${all ? 'disabled placeholder="per gNB"' : `value="${CF.gnbXY[CF.gnb][1]}"`}>
+        <label>x (m)</label><input data-p="0" type="number" step="1" ${all ? 'disabled placeholder="per tower"' : `value="${CF.gnbXY[CF.gnb][0]}"`}>
+        <label>y (m)</label><input data-p="1" type="number" step="1" ${all ? 'disabled placeholder="per tower"' : `value="${CF.gnbXY[CF.gnb][1]}"`}>
         <label>Height (m)</label>${num("height_m", 1)}
-        <label>Power (dBm)</label>${num("power_dbm", 1)}
-        <label>Tilt (°)</label>${num("downtilt_deg", 0.5)}
         <label>Beams</label>${num("num_beams", 1)}
         <label>Array</label>${sel("array", ["1x1", "4x4", "8x8", "16x16"])}
         <label>Pattern</label>${sel("pattern", ["iso", "dipole", "tr38901"])}
         <label>Pol.</label>${sel("polarization", ["V", "H", "cross"])}
       </div>
       <div class="cfgform cfgaz">${targets.map(x => `<label>${sn(x.name)} az (°)</label><input data-az="${x.name}" type="number" step="1" value="${x.azimuth_deg}">`).join("")}</div>
-      <div id="cfgPosWarn" class="cfgstatus warn"></div></div>
+      <div id="cfgPosWarn" class="cfgstatus warn"></div>
+      ${all ? towerSummary() : operatorBlock(CF.gnb)}</div>
     <div><h3>UE</h3>
       <div class="cfgform">
         <label>Pattern</label><select data-u="pattern">${opts(["iso", "dipole", "tr38901"], u.pattern)}</select>
@@ -1816,38 +2080,54 @@ function cfgDrawPane() {
         <label>NF (dB)</label><input data-u="noise_figure_db" type="number" step="0.5" value="${u.noise_figure_db}">
       </div></div>
     <div><h3>Run</h3>
-      <div class="cfggrp"><span>Simulation</span><div>
+      <div class="cfggrp"><span>Coverage for</span><div><select id="cfLayer" title="the towers on this operator, generation and band share one carrier and interfere with each other">${Object.values(L).map(l =>
+          `<option value="${esc(l.key)}" ${l.key === CF.layer ? "selected" : ""}>${esc(layerText(l))} (${l.towers.length} tower${l.towers.length > 1 ? "s" : ""})</option>`).join("")}</select></div>
+        <span>Simulation</span><div>
         <select id="cfRays">${CF.defaults.ray_choices.map(r => `<option value="${r}" ${r === CF.rays ? "selected" : ""}>${raysText(r)}</option>`).join("")}</select>
         <button class="primary" id="cfRun">Run</button></div>
         <span>UEs</span><div>
         <input type="number" id="cfN" value="20" min="1" max="${CF.defaults.max_ues || 500}" title="number of random UEs (at most ${CF.defaults.max_ues || 500} UEs in all)"><button id="cfRandom">Random UEs</button><button id="cfClear">Clear</button></div>
         <span>Settings</span><div><button id="cfDefaults">Defaults</button><button id="cfReset">Reset</button></div>
+        <span>Towers file</span><div><button id="cfSaveJson">Save JSON</button><button id="cfSaveCsv">Save CSV</button><button id="cfLoad">Load …</button>
+          <input type="file" id="cfLoadFile" accept=".json,.csv,application/json,text/csv" hidden></div>
       </div>
       <div id="cfgCov"></div>
       <div id="cfgStatus" class="cfgstatus"></div>
       <div id="cfgDirty" class="cfgstatus warn" ${CF.dirty ? "" : "hidden"}>Changed: press Run</div>
+      <div class="small">Drag a tower on the campus to move it (the coverage is traced again on drop). Click the campus to add a UE.</div>
     </div>
   </div>
   <div class="cfgres"><div id="cfgUETable"></div><div id="cfgUEDetail"></div></div>`;
-  $("cfGnb").onchange = e => { CF.gnb = e.target.value; cfgDrawPane(); };
-  document.querySelectorAll("#cfgPane [data-g]").forEach(i => i.onchange = () => {      // gNB level: its 3 sectors
+  $("cfGnb").onchange = e => { CF.gnb = e.target.value; cfgDrawPane(); cfgDrawTowers(); };
+  $("cfAddTower").onclick = () => {
+    CF.adding = !CF.adding; $("cfAddTower").setAttribute("aria-pressed", CF.adding);
+    setStatus(CF.adding ? "Click the campus where the new tower goes (Esc cancels)" : "", "");
+  };
+  if ($("cfDelTower")) $("cfDelTower").onclick = () => deleteTower(CF.gnb);
+  document.querySelectorAll("#cfgPane [data-g]").forEach(i => i.onchange = () => {      // tower level: its sectors
     if (i.value === "") return;
     const k = i.dataset.g, v = i.type === "number" ? +i.value : i.value;
     gnbSectors().forEach(x => x[k] = v);
+    if (k === "height_m") new Set(gnbSectors().map(x => towerOf(x.name))).forEach(id => { if (!CF.towers[id].rooftop) CF.towers[id].groundH = v; });
     markDirty();
   });
   document.querySelectorAll("#cfgPane [data-az]").forEach(i => i.onchange = () => {     // sector level: azimuth
     if (i.value === "") return;
     CF.sectors.find(x => x.name === i.dataset.az).azimuth_deg = +i.value; markDirty();
   });
-  document.querySelectorAll("#cfgPane [data-p]").forEach(i => i.onchange = () => {      // gNB position
+  document.querySelectorAll("#cfgPane [data-p]").forEach(i => i.onchange = async () => {      // tower position
     if (i.value === "") return;
-    CF.gnbXY[CF.gnb][+i.dataset.p] = +i.value; markDirty(); checkPosition(CF.gnb);
+    const id = CF.gnb;
+    CF.gnbXY[id][+i.dataset.p] = +i.value; CF.gnbXY[id] = clampXY(CF.gnbXY[id]);
+    markDirty(); await snapTower(id); cfgDrawPane(); cfgDrawTowers(); cfgDrawArrows();
   });
   drawPosWarn();
+  if (all) document.querySelectorAll("#cfgPane tr[data-tower]").forEach(tr => tr.onclick = () => { CF.gnb = tr.dataset.tower; cfgDrawPane(); cfgDrawTowers(); });
+  else bindOperatorBlock(CF.gnb);
   document.querySelectorAll("#cfgPane [data-u]").forEach(i => i.onchange = () => {
     CF.ue[i.dataset.u] = i.type === "number" ? +i.value : i.value; markDirty();
   });
+  $("cfLayer").onchange = e => { CF.layer = e.target.value; cfgDrawTowers(); cfgDrawArrows(); run(true); };
   $("cfRays").onchange = e => { CF.rays = +e.target.value; markDirty(); };
   $("cfRun").onclick = () => run(true);
   $("cfRandom").onclick = async () => {
@@ -1860,38 +2140,270 @@ function cfgDrawPane() {
     } catch (e) { setStatus("Server error: " + e.message, "err"); }
   };
   $("cfClear").onclick = () => { CF.ues = []; CF.selected = null; cfgDrawTable(); cfgDrawUEs(); };
-  $("cfReset").onclick = () => { CF.sectors = clone(CF.defaults.sectors); CF.gnbXY = clone(CF.defaults.gnb_xy); CF.posWarn = {}; CF.ue = clone(CF.defaults.ue); CF.rays = CF.defaults.rays; CF.dirty = false; cfgDrawAll(); run(true); };
+  $("cfReset").onclick = () => {
+    CF.sectors = clone(CF.defaults.sectors); CF.gnbXY = clone(CF.defaults.gnb_xy); CF.towers = defaultTowers(); CF.nextTower = 4;
+    CF.layer = layerKey("study", "5G", genDefaults("study", "5G")); CF.gnb = "All"; CF.posWarn = {}; CF.ue = clone(CF.defaults.ue);
+    CF.rays = CF.defaults.rays; CF.dirty = false; cfgDrawAll(); run(true);
+  };
   $("cfDefaults").onclick = () => { $("cfgDefaults").toggleAttribute("hidden"); cfgDrawDefaults(); };
+  $("cfSaveJson").onclick = () => download("atlas_towers.json", JSON.stringify(towersConfig(), null, 2), "application/json");
+  $("cfSaveCsv").onclick = () => download("atlas_towers.csv", towersCsv(), "text/csv");
+  $("cfLoad").onclick = () => $("cfLoadFile").click();
+  $("cfLoadFile").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const text = await f.text();
+      const warn = applyConfig(/\.csv$/i.test(f.name) ? parseTowersCsv(text) : JSON.parse(text));
+      setStatus(`Loaded ${f.name}` + (warn.length ? `; ${warn.join("; ")}` : ""), warn.length ? "warn" : "");
+    } catch (err) { setStatus(`Could not load ${f.name}: ${err.message}`, "err"); }
+    e.target.value = "";
+  };
   setStatus(CF.status, CF.statusKind);
   cfgDrawTable(); cfgDrawCoverage();
 }
-const gnbSectors = () => CF.sectors.filter(x => CF.gnb === "All" || x.name[0] === CF.gnb);
-const moved = g => CF.gnbXY[g].some((v, i) => Math.abs(v - CF.defaults.gnb_xy[g][i]) > 1e-3);
-// the sectors as sent to the server: x, y only for a moved gNB (otherwise config.py's position, as before)
-function sectorsForRun() {
-  return CF.sectors.map(x => moved(x.name[0]) ? { ...clone(x), x: CF.gnbXY[x.name[0]][0], y: CF.gnbXY[x.name[0]][1] } : clone(x));
+function towerSummary() {
+  return `<h3>Operators</h3><table class="cfgtowers">${towerIds().map(id => { const t = CF.towers[id];
+    return `<tr data-tower="${id}" title="select ${towerName(id)}"><td><span class="dot" style="background:${towerColor(id)}"></span>${towerName(id)}${t.rooftop ? " (roof)" : ""}</td>
+      <td>${esc(opLabel(t.operator))}</td><td>${GENS.filter(g => t.gens[g]).map(g => `${g} ${t.gens[g].band}`).join(", ") || "–"}</td></tr>`; }).join("")}</table>
+    <div class="small">Select a tower to set its operator and generations.</div>`;
 }
-async function checkPosition(g) {
-  const [x, y] = CF.gnbXY[g];
-  if (!moved(g)) { CF.posWarn[g] = ""; drawPosWarn(); return; }
+// the operator block of one tower: operator, generation chips, typical values, band / bandwidth / power / tilt
+function operatorBlock(id) {
+  const t = CF.towers[id], O = CF.ops.operators, gp = g => O[t.operator].generations[g];
+  const chips = GENS.map(g => {
+    const p = gp(g);
+    if (!p.available) return `<span class="chip off" title="${esc(p.note)}" aria-disabled="true">${g}</span>`;
+    if (t.gens[g]) return `<span class="chip on ${t.edit === g ? "edit" : ""}" data-gedit="${g}" title="edit ${g}">${g} ${esc(t.gens[g].band)}<button data-gdel="${g}" title="remove ${g}" ${Object.keys(t.gens).length < 2 ? "disabled" : ""}>×</button></span>`;
+    return `<button class="chip add" data-gadd="${g}" title="add ${g} to this tower">+ ${g}</button>`;
+  }).join("");
+  const off = GENS.filter(g => !gp(g).available).map(g => `${g}: ${esc(gp(g).note)}`).join("<br>");
+  const g = t.edit, p = t.gens[g], prof = gp(g), band = prof.bands[p.band];
+  const slider = (k, r, step, unit) => `<span class="cfgslide"><input type="range" data-c="${k}" min="${r.min}" max="${r.max}" step="${step}" value="${p[k]}"><output>${p[k]} ${unit}</output></span>`;
+  return `<h3>Operator <select id="cfOp">${Object.entries(O).map(([k, o]) => `<option value="${k}" ${k === t.operator ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select></h3>
+    <div class="cfgchips">${chips}</div>${off ? `<div class="small cfgoff">${off}</div>` : ""}
+    ${infoBox(t.operator, g)}
+    <div class="small">${towerName(id)}, ${g}:</div>
+    <div class="cfgform cfgop">
+      <label>Band</label><select data-c="band">${Object.entries(prof.bands).map(([b, x]) => `<option value="${b}" ${b === p.band ? "selected" : ""}>${b} · ${x.frequency_mhz} MHz</option>`).join("")}</select>
+      <label>Bandwidth</label><select data-c="bandwidth_mhz">${band.bandwidth_mhz.options.map(w => `<option value="${w}" ${w === p.bandwidth_mhz ? "selected" : ""}>${fmtBw(w)}${band.prbs ? ` (${band.prbs[w]} PRBs)` : ""}</option>`).join("")}</select>
+      <label>Tx power</label>${slider("tx_power_dbm", prof.tx_power_dbm, 1, "dBm")}
+      <label>Tilt</label>${slider("tilt_deg", prof.tilt_deg, 0.5, "°")}
+    </div>
+    <button id="cfOpReset" title="band, bandwidth, Tx power and tilt back to ${esc(opLabel(t.operator))}'s ${g} defaults">Reset to operator default</button>
+    <span class="small">ranges ${prof.tx_power_dbm.min}–${prof.tx_power_dbm.max} dBm, ${prof.tilt_deg.min}–${prof.tilt_deg.max}° (defaults, verify)</span>`;
+}
+function infoBox(op, g) {
+  const p = genProfile(op, g), note = CF.ops.operators[op].note;
+  return `<div class="cfginfo"><b>${esc(opLabel(op))} ${g}: typical values</b> <span class="small">(config/operators.yaml; defaults, verify)</span>
+    <table><tr><th>band</th><th>frequency</th><th>bandwidth</th></tr>${Object.entries(p.bands).map(([b, x]) =>
+      `<tr><td>${b}${b === p.default_band ? " (default)" : ""}</td><td>${x.frequency_mhz} MHz</td><td>${fmtBw(x.bandwidth_mhz.default)}${x.prbs ? ` (${x.prbs[x.bandwidth_mhz.default]} PRBs)` : ""}</td></tr>`).join("")}</table>
+    Tx power ${p.tx_power_dbm.default} dBm per sector · tilt ${p.tilt_deg.default}°${g === "2G" ? `<br><span class="small">2G SINR assumes every sector on one channel (a pessimistic bound).</span>` : ""}${note ? `<br><span class="small">${esc(note)}</span>` : ""}</div>`;
+}
+function bindOperatorBlock(id) {
+  const t = CF.towers[id], changed = redraw => { ensureLayer(); markDirty(); if (redraw) cfgDrawPane(); };
+  $("cfOp").onchange = e => { const op = e.target.value, g = firstGen(op); t.operator = op; t.gens = { [g]: genDefaults(op, g) }; t.edit = g; changed(true); };
+  document.querySelectorAll("#cfgPane [data-gadd]").forEach(b => b.onclick = () => { const g = b.dataset.gadd; t.gens[g] = genDefaults(t.operator, g); t.edit = g; changed(true); });
+  document.querySelectorAll("#cfgPane [data-gdel]").forEach(b => b.onclick = e => {
+    e.stopPropagation(); delete t.gens[b.dataset.gdel];
+    if (!t.gens[t.edit]) t.edit = GENS.slice().reverse().find(g => t.gens[g]);
+    changed(true);
+  });
+  document.querySelectorAll("#cfgPane [data-gedit]").forEach(c => c.onclick = () => { t.edit = c.dataset.gedit; cfgDrawPane(); cfgDrawArrows(); });
+  document.querySelectorAll("#cfgPane [data-c]").forEach(i => {
+    const p = () => t.gens[t.edit], k = i.dataset.c;
+    if (i.type === "range") i.oninput = () => { i.nextElementSibling.textContent = `${i.value} ${k === "tilt_deg" ? "°" : "dBm"}`; };
+    i.onchange = () => {
+      if (k === "band") { p().band = i.value; p().bandwidth_mhz = genProfile(t.operator, t.edit).bands[i.value].bandwidth_mhz.default; changed(true); return; }
+      p()[k] = +i.value; changed(k === "bandwidth_mhz");
+    };
+  });
+  $("cfOpReset").onclick = () => { t.gens[t.edit] = genDefaults(t.operator, t.edit); changed(true); };
+}
+const gnbSectors = () => CF.sectors.filter(x => CF.gnb === "All" || towerOf(x.name) === CF.gnb);
+// a default tower away from config.py's position, or any added tower: the server needs its x, y
+const moved = id => !CF.defaults.gnb_xy[id] || CF.gnbXY[id].some((v, i) => Math.abs(v - CF.defaults.gnb_xy[id][i]) > 1e-3);
+// a sector as sent to the server: power and tilt of the tower's generation; x, y only when needed (as before)
+function sectorFor(s, gen) {
+  const id = towerOf(s.name), t = CF.towers[id], p = t.gens[gen] || t.gens[t.edit];
+  const out = clone(s);
+  if (p) { out.power_dbm = p.tx_power_dbm; out.downtilt_deg = p.tilt_deg; }
+  if (moved(id)) { out.x = CF.gnbXY[id][0]; out.y = CF.gnbXY[id][1]; }
+  return out;
+}
+function sectorsForRun() {                                 // the sectors of the coverage layer
+  const l = ensureLayer()[CF.layer];
+  return l ? CF.sectors.filter(s => l.towers.includes(towerOf(s.name))).map(s => sectorFor(s, l.gen)) : [];
+}
+function clampXY([x, y]) {
+  const A = CF.defaults.area, c = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
+  return [+c(x, A.x).toFixed(1), +c(y, A.y).toFixed(1)];
+}
+// a tower on a building goes on the roof (roof + mast); off it, back to its own height. A default tower at its
+// default position keeps its configured height (the study's), so the default results stay unchanged.
+async function snapTower(id) {
+  const t = CF.towers[id], secs = towerSectors(id), setH = h => secs.forEach(s => s.height_m = h);
+  if (!moved(id)) { if (t.rooftop) setH(t.groundH); t.rooftop = false; CF.posWarn[id] = ""; drawPosWarn(); return; }
+  const [x, y] = CF.gnbXY[id];
   try {
     const r = await api(`/check_position?x=${x}&y=${y}&scene=${twinScene()}`);
-    CF.posWarn[g] = !r.inside_area ? `gNB-${g}: outside the campus area` : r.inside_building ? `gNB-${g}: inside a building (roof ${r.roof_m} m)` : "";
-  } catch (e) { CF.posWarn[g] = ""; }
+    if (r.inside_building) {
+      if (!t.rooftop) t.groundH = secs[0].height_m;
+      setH(r.rooftop_height_m); t.rooftop = true;
+      CF.posWarn[id] = `${towerName(id)}: on a building, height snapped to its roof (${r.roof_m} m) + ${CF.ops.mast_height_m} m mast = ${r.rooftop_height_m} m`;
+    } else {
+      if (t.rooftop) setH(t.groundH);
+      t.rooftop = false; CF.posWarn[id] = "";
+    }
+  } catch (e) { CF.posWarn[id] = ""; }
   drawPosWarn();
 }
+async function dropTower(id) {                             // after a drag or a new tower: snap, then trace again
+  CF.gnbXY[id] = clampXY(CF.gnbXY[id]);
+  busyOverlay(true);
+  await snapTower(id);
+  cfgDrawPane(); cfgDrawTowers(); cfgDrawArrows(); cfgDrawDefaults();
+  run(true);
+}
+function addTower(x, y) {
+  if (CF.sectors.length + 3 > (CF.defaults.max_sectors || 36)) { setStatus(`At most ${CF.defaults.max_sectors} sectors: delete a tower first`, "err"); return; }
+  const id = "T" + CF.nextTower++, l = ensureLayer()[CF.layer];
+  // the new tower joins the network on show (same operator, generation, band, bandwidth; the operator's power, tilt)
+  const op = l ? l.op : CF.ops.default_operator, g = l ? l.gen : firstGen(op);
+  const p = l ? { ...genDefaults(op, g, l.band), bandwidth_mhz: l.bw } : genDefaults(op, g), h = 30;
+  [0, 120, 240].forEach((az, k) => CF.sectors.push({ ...clone(CF.defaults.gnb), name: `${id}-${k + 1}`, azimuth_deg: az, height_m: h,
+                                                    power_dbm: p.tx_power_dbm, downtilt_deg: p.tilt_deg }));
+  CF.gnbXY[id] = [x, y]; CF.towers[id] = { operator: op, gens: { [g]: p }, edit: g, groundH: h, rooftop: false };
+  CF.adding = false; CF.gnb = id;
+  dropTower(id);
+}
+function deleteTower(id) {
+  if (towerIds().length < 2) return;
+  CF.sectors = CF.sectors.filter(s => towerOf(s.name) !== id);
+  delete CF.gnbXY[id]; delete CF.towers[id]; delete CF.posWarn[id]; CF.gnb = "All";
+  ensureLayer(); cfgDrawAll(); run(true);
+}
 function drawPosWarn() { const w = $("cfgPosWarn"); if (w) w.innerHTML = Object.values(CF.posWarn).filter(Boolean).map(esc).join("<br>"); }
-function markDirty() { CF.dirty = true; $("cfgDirty").hidden = false; cfgDrawDefaults(); cfgDrawArrows(); }
+function markDirty() { CF.dirty = true; if ($("cfgDirty")) $("cfgDirty").hidden = false; cfgDrawDefaults(); cfgDrawArrows(); cfgDrawTowers(); }
+
+// ---- save / load the towers (JSON, or CSV with one row per tower x generation x sector)
+const CSV_COLS = ["tower", "x_m", "y_m", "height_m", "rooftop", "operator", "generation", "band", "bandwidth_mhz", "tx_power_dbm", "tilt_deg",
+                  "sector", "azimuth_deg", "array", "pattern", "polarization", "num_beams"];
+function towersConfig() {
+  return { format: "atlas-towers", version: 1, coverage_layer: CF.layer, scene: twinScene(), ue: clone(CF.ue),
+    towers: towerIds().map(id => { const t = CF.towers[id];
+      return { id, x_m: CF.gnbXY[id][0], y_m: CF.gnbXY[id][1], height_m: towerSectors(id)[0].height_m, rooftop: t.rooftop,
+               operator: t.operator, generations: clone(t.gens),
+               sectors: towerSectors(id).map(s => ({ name: s.name, azimuth_deg: s.azimuth_deg, array: s.array, pattern: s.pattern,
+                                                    polarization: s.polarization, num_beams: s.num_beams })) }; }) };
+}
+function towersCsv() {
+  const rows = [CSV_COLS.join(",")];
+  for (const t of towersConfig().towers) for (const [g, p] of Object.entries(t.generations)) for (const s of t.sectors)
+    rows.push([t.id, t.x_m, t.y_m, t.height_m, t.rooftop ? 1 : 0, t.operator, g, p.band, p.bandwidth_mhz, p.tx_power_dbm, p.tilt_deg,
+               s.name, s.azimuth_deg, s.array, s.pattern, s.polarization, s.num_beams].join(","));
+  return rows.join("\n") + "\n";
+}
+function parseTowersCsv(text) {
+  const lines = text.trim().split(/\r?\n/).filter(l => l.trim()), head = lines[0].split(",").map(h => h.trim());
+  const miss = CSV_COLS.filter(c => !head.includes(c));
+  if (miss.length) throw new Error(`missing CSV columns: ${miss.join(", ")}`);
+  const towers = {};
+  for (const line of lines.slice(1)) {
+    const v = line.split(","), r = Object.fromEntries(head.map((h, i) => [h, (v[i] ?? "").trim()]));
+    const t = towers[r.tower] = towers[r.tower] || { id: r.tower, x_m: +r.x_m, y_m: +r.y_m, height_m: +r.height_m, rooftop: r.rooftop === "1",
+                                                     operator: r.operator, generations: {}, sectors: [] };
+    t.generations[r.generation] = { band: r.band, bandwidth_mhz: +r.bandwidth_mhz, tx_power_dbm: +r.tx_power_dbm, tilt_deg: +r.tilt_deg };
+    if (!t.sectors.some(s => s.name === r.sector))
+      t.sectors.push({ name: r.sector, azimuth_deg: +r.azimuth_deg, array: r.array, pattern: r.pattern, polarization: r.polarization, num_beams: +r.num_beams });
+  }
+  return { towers: Object.values(towers) };
+}
+function applyConfig(c) {                                  // checks everything first; changes nothing on an error
+  const O = CF.ops.operators, warn = [], sectors = [], xy = {}, towers = {}, A = CF.defaults.area, base = CF.defaults.gnb;
+  const inR = (v, r) => Math.min(r.max, Math.max(r.min, v));
+  const ENUM = { array: ["1x1", "4x4", "8x8", "16x16"], pattern: ["iso", "dipole", "tr38901"], polarization: ["V", "H", "cross"] };
+  let last = 3;
+  if (!c || !Array.isArray(c.towers) || !c.towers.length) throw new Error("no towers in the file");
+  for (const t of c.towers) {
+    const id = String(t.id);
+    if (!/^([ABC]|T\d{1,3})$/.test(id) || xy[id]) throw new Error(`tower id ${id}: use A, B, C or T4, T5, …, each once`);
+    if (!O[t.operator]) throw new Error(`tower ${id}: unknown operator "${t.operator}" (config/operators.yaml has ${Object.keys(O).join(", ")})`);
+    const x = +t.x_m, y = +t.y_m, h = +t.height_m;
+    if (![x, y, h].every(Number.isFinite) || x < A.x[0] || x > A.x[1] || y < A.y[0] || y > A.y[1] || h < 2 || h > 150)
+      throw new Error(`tower ${id}: position (${t.x_m}, ${t.y_m}) or height ${t.height_m} m is outside the scene`);
+    const gens = {};
+    for (const [g, p] of Object.entries(t.generations || {})) {
+      const prof = O[t.operator].generations[g];
+      if (!prof || !prof.available) { warn.push(`${id}: ${opLabel(t.operator)} has no ${g}, left out`); continue; }
+      const band = prof.bands[p.band] ? p.band : prof.default_band, bws = prof.bands[band].bandwidth_mhz;
+      if (band !== p.band) warn.push(`${id} ${g}: band ${p.band} unknown, ${band} used`);
+      const q = { band, bandwidth_mhz: bws.options.includes(+p.bandwidth_mhz) ? +p.bandwidth_mhz : bws.default,
+                  tx_power_dbm: inR(+p.tx_power_dbm || prof.tx_power_dbm.default, prof.tx_power_dbm), tilt_deg: inR(Number.isFinite(+p.tilt_deg) ? +p.tilt_deg : prof.tilt_deg.default, prof.tilt_deg) };
+      if (q.tx_power_dbm !== +p.tx_power_dbm || q.tilt_deg !== +p.tilt_deg || q.bandwidth_mhz !== +p.bandwidth_mhz) warn.push(`${id} ${g}: values moved into the operator's range`);
+      gens[g] = q;
+    }
+    if (!Object.keys(gens).length) { const g = firstGen(t.operator); gens[g] = genDefaults(t.operator, g); warn.push(`${id}: no usable generation, ${g} defaults used`); }
+    if (!Array.isArray(t.sectors) || !t.sectors.length) throw new Error(`tower ${id}: no sectors`);
+    for (const s of t.sectors) {
+      const ok = /^[ABC]$/.test(id) ? CF.defaults.sectors.some(d => d.name === s.name && d.name[0] === id) : new RegExp(`^${id}-\\d{1,2}$`).test(s.name);
+      if (!ok || sectors.some(q => q.name === s.name)) throw new Error(`tower ${id}: sector name ${s.name} (gNB-A's are A60, A180, A300; T4's are T4-1, T4-2, …)`);
+      const q = { ...clone(base), name: s.name, azimuth_deg: +s.azimuth_deg, height_m: h };
+      for (const k of ["array", "pattern", "polarization"]) if (s[k] != null && s[k] !== "") {
+        if (!ENUM[k].includes(s[k])) throw new Error(`sector ${s.name}: ${k} ${s[k]} (one of ${ENUM[k].join(", ")})`);
+        q[k] = s[k];
+      }
+      if (Number.isFinite(+s.num_beams) && +s.num_beams >= 1) q.num_beams = Math.min(64, Math.round(+s.num_beams));
+      if (!Number.isFinite(q.azimuth_deg)) throw new Error(`sector ${s.name}: azimuth`);
+      sectors.push(q);
+    }
+    xy[id] = [x, y];
+    towers[id] = { operator: t.operator, gens, edit: gens["5G"] ? "5G" : Object.keys(gens)[0], groundH: t.rooftop ? 30 : h, rooftop: !!t.rooftop };
+    if (id[0] === "T") last = Math.max(last, +id.slice(1));
+  }
+  if (sectors.length > (CF.defaults.max_sectors || 36)) throw new Error(`${sectors.length} sectors: this server takes at most ${CF.defaults.max_sectors}`);
+  CF.sectors = sectors; CF.gnbXY = xy; CF.towers = towers; CF.nextTower = last + 1; CF.gnb = "All"; CF.posWarn = {};
+  if (c.coverage_layer) CF.layer = c.coverage_layer;
+  if (c.ue) for (const k of Object.keys(CF.ue)) if (c.ue[k] != null) CF.ue[k] = c.ue[k];
+  ensureLayer(); cfgDrawAll(); run(true);
+  return warn;
+}
+function download(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ---- without a server: the precomputed configuration (the study's three sites), read-only
+function cfgDrawStatic() {
+  const rows = Object.entries(T.sites).map(([id, s]) => `<tr><td><span class="dot" style="background:${siteColor(id)}"></span>gNB-${id}</td>
+    <td>${s.xy.map(v => (+v).toFixed(0)).join(", ")}</td><td>${s.height_m}</td><td>${SECTORS.filter(x => x.site === id).map(x => `${sn(x.name)} ${x.az}°`).join(", ")}</td></tr>`).join("");
+  const how = STATIC_SITE && ANON ? `start the local server (Docker image), then reload this page.`
+    : STATIC_SITE ? `<code>docker run -p 8765:8765 ghcr.io/smrutee20/atlas-demo</code> then reload this page (or open <a href="${LOCAL_SERVER}" target="_blank" rel="noopener">${LOCAL_SERVER}</a>).`
+    : `start the local server (<code>.venv/bin/python -m server</code>, see README), then reload this page.`;
+  $("cfgPane").innerHTML = `${tarangNote()}<div class="cfgres">
+    <div><h3>Towers: the precomputed configuration</h3>
+      <table><tr><th>tower</th><th>x, y (m)</th><th>height (m)</th><th>sectors (azimuth)</th></tr>${rows}</table>
+      <p class="small">Operator profile: Study (paper model), 5G n78 at 3.5 GHz, 100 MHz, 273 PRBs. "Show radio heat map" shows the precomputed coverage of this configuration.</p></div>
+    <div class="runbox"><b>Dragging towers, operator profiles and re-tracing the coverage need the local server.</b> To use them, ${how}</div></div>`;
+}
+// configuring with a server: the configured towers replace the precomputed sites, arrows and heat map
+function cfgSiteView(on = tab === "configure") {
+  const live = on && !!CF.defaults;
+  defaultArrows.forEach(a => a.visible = !live);
+  defaultSiteObjs.forEach(o => o.visible = !live);
+  cfgTowers.visible = live;
+  map.visible = !live && (typeof LAY === "undefined" || LAY.heat);
+}
 
 const snAz = n => { const x = (CF.applied || CF).sectors.find(q => q.name === n); return x ? `${sn(n)} · ${x.azimuth_deg}°` : sn(n); };
 function ueResult(id) { return CF.result ? CF.result.ues.find(r => r.id === id) : null; }
 function cfgDrawTable() {
   if (!$("cfgUETable")) return;
   if (!CF.ues.length) { $("cfgUETable").innerHTML = `<div class="alert">Select a UE</div>`; $("cfgUEDetail").innerHTML = ""; return; }
-  $("cfgUETable").innerHTML = `<h3>UEs (${CF.ues.length})</h3><table id="cfgTable"><tr><th>UE</th><th>serving</th><th>RSRP (dBm)</th><th>SINR (dB)</th><th>LOS</th><th>beam</th><th></th></tr>
+  $("cfgUETable").innerHTML = `<h3>UEs (${CF.ues.length})${CF.applied ? ` <span class="small">${esc(CF.applied.layerText)}</span>` : ""}</h3><table id="cfgTable"><tr><th>UE</th><th>serving</th><th>RSRP (dBm)</th><th>SINR (dB)</th><th>LOS</th><th>beam</th><th></th></tr>
     ${CF.ues.map(u => { const r = ueResult(u.id);
       return `<tr data-id="${u.id}" class="${u.id === CF.selected ? "sel" : ""}"><td>${u.id}${r && r.indoor ? " (indoor)" : ""}</td>
-        <td>${r ? `<span class="dot" style="background:${siteColor(r.serving[0])}"></span>${snAz(r.serving)}` : "…"}</td>
+        <td>${r ? `<span class="dot" style="background:${towerColor(towerOf(r.serving))}"></span>${snAz(r.serving)}` : "…"}</td>
         <td>${r ? fmt(r.rsrp_dbm[r.serving]) : "…"}</td><td>${r ? fmt(r.sinr_db) : "…"}</td>
         <td>${r ? (r.los[r.serving] ? "yes" : "no") : "…"}</td><td>${r && r.serving_beam_deg != null ? r.serving_beam_deg + "°" : "–"}</td>
         <td><button data-del="${u.id}" title="delete" style="padding:0 6px">×</button></td></tr>`; }).join("")}</table>`;
@@ -1903,59 +2415,92 @@ function cfgDrawTable() {
   $("cfgUEDetail").innerHTML = !r ? `<div class="alert">Select a UE</div>` : `<h3>${r.id} at (${r.x.toFixed(0)}, ${r.y.toFixed(0)}) m${r.indoor ? " (indoor)" : ""}</h3>
     <table><tr><th>sector</th><th>RSRP (dBm)</th><th>path</th><th>best beam</th></tr>
     ${CF.result.sector_names.slice().sort((a, b) => r.rsrp_dbm[b] - r.rsrp_dbm[a]).map(n => `<tr style="${n === r.serving ? "font-weight:700" : ""}">
-      <td><span class="dot" style="background:${siteColor(n[0])}"></span>${snAz(n)}${n === r.serving ? " ← serving" : ""}</td>
+      <td><span class="dot" style="background:${towerColor(towerOf(n))}"></span>${snAz(n)}${n === r.serving ? " ← serving" : ""}</td>
       <td>${r.rsrp_dbm[n] < -250 ? "no path" : fmt(r.rsrp_dbm[n])}</td><td>${r.los[n] ? (r.los_clear_of_trees && !r.los_clear_of_trees[n] ? "LOS, trees" : "LOS") : "blocked"}</td><td>${r.best_beam[n] + 1}</td></tr>`).join("")}</table>`;
 }
 
 // ---- the Defaults popup (button in the panel): today's model, and what the current settings change
 function cfgDrawDefaults() {
   if (!CF.defaults) return;
-  const u = CF.defaults.ue;
-  const G = ["A", "B", "C"], secs = g => CF.sectors.filter(x => x.name[0] === g), dsecs = g => CF.defaults.sectors.filter(x => x.name[0] === g);
+  const u = CF.defaults.ue, ids = towerIds(), n = ids.length;
+  const dsec = id => CF.defaults.sectors.filter(x => x.name[0] === id);
   const one = (list, k) => { const v = [...new Set(list.map(x => String(x[k])))]; return v.length === 1 ? v[0] : v.join(", "); };
   const fmtXY = p => p.map(v => (+v).toFixed(1)).join(", ");
-  const grow = (label, defOf, curOf) => { const d = G.map(defOf), c = G.map(curOf), dAll = new Set(d).size === 1 ? d[0] : "per gNB";
-    return `<tr><td>${label}</td><td>${dAll}</td>${G.map((g, i) => `<td class="${c[i] !== d[i] ? "changed" : ""}" title="default ${d[i]}">${c[i]}</td>`).join("")}</tr>`; };
-  const gkey = (label, k) => grow(label, g => one(dsecs(g), k), g => one(secs(g), k));
-  const row = (label, def, cur) => `<tr><td>${label}</td><td>${def}</td><td colspan="3" class="${String(cur) !== String(def) ? "changed" : ""}">${cur}</td></tr>`;
-  $("cfgDefaults").innerHTML = `<button id="cfgDefClose" title="close">×</button><b>Defaults</b>
-    <table><tr><th></th><th class="small">default</th>${G.map(g => `<th class="small">gNB-${g}</th>`).join("")}</tr><tr><td colspan="5"><h2>gNBs</h2></td></tr>
-    ${grow("position x, y (m)", g => fmtXY(CF.defaults.gnb_xy[g]), g => fmtXY(CF.gnbXY[g]))}
-    ${gkey("height (m)", "height_m")}${gkey("power (dBm)", "power_dbm")}${gkey("downtilt (°)", "downtilt_deg")}${gkey("SSB beams", "num_beams")}
-    ${gkey("array", "array")}${gkey("pattern", "pattern")}${gkey("polarization", "polarization")}
-    ${grow("azimuths (°)", g => dsecs(g).map(x => x.azimuth_deg).join(", "), g => secs(g).map(x => x.azimuth_deg).join(", "))}
-    <tr><td colspan="5" class="small">${G.map(g => secs(g).map(x => sn(x.name)).join(", ")).join(" · ")}: sectors in azimuth order</td></tr>
-    <tr><td colspan="5"><h2>UE</h2></td></tr>
+  const gen = id => { const t = CF.towers[id]; return t.gens[t.edit]; };
+  // one row: the current value per tower, marked where it differs from that default tower's (added towers: no default)
+  const trow = (label, cur, def) => `<tr><td>${label}</td>${ids.map(id => { const d = CF.defaults.gnb_xy[id] ? def(id) : undefined, c = cur(id);
+    return `<td class="${d !== undefined && String(c) !== String(d) ? "changed" : ""}" title="${d === undefined ? "added tower" : "default " + esc(d)}">${esc(c)}</td>`; }).join("")}</tr>`;
+  const skey = (label, k) => trow(label, id => one(towerSectors(id), k), id => one(dsec(id), k));
+  const row = (label, def, cur) => `<tr><td>${label}</td><td colspan="${n}" class="${String(cur) !== String(def) ? "changed" : ""}" title="default ${esc(def)}">${esc(cur)}</td></tr>`;
+  const l = ensureLayer()[CF.layer], car = l ? carrierOf(l) : null;
+  $("cfgDefaults").innerHTML = `<button id="cfgDefClose" title="close">×</button><b>Defaults</b> <span class="small">(highlighted: changed from the study's settings)</span>
+    <table><tr><th></th>${ids.map(id => `<th class="small">${towerName(id)}</th>`).join("")}</tr><tr><td colspan="${n + 1}"><h2>Towers</h2></td></tr>
+    ${trow("position x, y (m)", id => fmtXY(CF.gnbXY[id]), id => fmtXY(CF.defaults.gnb_xy[id]))}
+    ${skey("height (m)", "height_m")}
+    ${trow("operator", id => opLabel(CF.towers[id].operator), () => opLabel("study"))}
+    ${trow("generations", id => GENS.filter(g => CF.towers[id].gens[g]).join(", "), () => "5G")}
+    ${trow("edited: band", id => `${CF.towers[id].edit} ${gen(id).band} ${fmtBw(gen(id).bandwidth_mhz)}`, () => "5G n78 100 MHz")}
+    ${trow("Tx power (dBm)", id => gen(id).tx_power_dbm, id => dsec(id)[0].power_dbm)}
+    ${trow("downtilt (°)", id => gen(id).tilt_deg, id => dsec(id)[0].downtilt_deg)}
+    ${skey("SSB beams", "num_beams")}${skey("array", "array")}${skey("pattern", "pattern")}${skey("polarization", "polarization")}
+    ${trow("azimuths (°)", id => towerSectors(id).map(x => x.azimuth_deg).join(", "), id => dsec(id).map(x => x.azimuth_deg).join(", "))}
+    <tr><td colspan="${n + 1}"><h2>UE</h2></td></tr>
     ${row("array", u.array, CF.ue.array)}${row("pattern", u.pattern, CF.ue.pattern)}${row("polarization", u.polarization, CF.ue.polarization)}
     ${row("height (m)", u.height_m, CF.ue.height_m)}${row("noise figure (dB)", u.noise_figure_db, CF.ue.noise_figure_db)}
-    <tr><td colspan="5"><h2>Ray tracing</h2></td></tr>
+    <tr><td colspan="${n + 1}"><h2>Ray tracing</h2></td></tr>
     ${row("rays per sector", raysText(CF.defaults.rays), raysText(CF.rays))}
     ${row("twin scene", "v2", twinScene())}
-    </table><div class="small">${(CF.defaults.frequency_hz / 1e9).toFixed(1)} GHz · ${CF.defaults.bandwidth_hz / 1e6} MHz · ${CF.defaults.num_prb} PRBs · coverage grid ${CF.defaults.grid_m} m</div>`;
+    ${car ? row("coverage carrier", `5G n78 ${(CF.defaults.frequency_hz / 1e6).toFixed(0)} MHz, ${CF.defaults.bandwidth_hz / 1e6} MHz`, `${l.gen} ${l.band} ${(car.frequency_hz / 1e6).toFixed(1).replace(/\.0$/, "")} MHz, ${fmtBw(l.bw)}`) : ""}
+    </table><div class="small">Study: ${(CF.defaults.frequency_hz / 1e9).toFixed(1)} GHz · ${CF.defaults.bandwidth_hz / 1e6} MHz · ${CF.defaults.num_prb} PRBs · coverage grid ${CF.defaults.grid_m} m. Tree loss (twin v2) is the 3.5 GHz calibration at every frequency.</div>`;
   $("cfgDefClose").onclick = () => $("cfgDefaults").hidden = true;
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("cfgDefaults").hidden = true; });
 
-// ---- the 3D view: configured sector arrows, UEs, coverage map
+// ---- the 3D view: configured towers and sector arrows, UEs, coverage map
 const sectorPos = s => { const d = SECTORS.find(x => x.name === s.name); return s.x != null ? V(s.x, s.y, s.height_m) : V(d.pos[0], d.pos[1], s.height_m); };
 function cfgDrawArrows() {
   cfgArrows.clear();
-  for (const s of sectorsForRun()) {
+  if (!CF.defaults) return;
+  const l = ensureLayer()[CF.layer];
+  for (const s0 of CF.sectors) {
+    const id = towerOf(s0.name), on = l && l.towers.includes(id), s = sectorFor(s0, on ? l.gen : CF.towers[id].edit);
     const a = s.azimuth_deg * Math.PI / 180, t = s.downtilt_deg * Math.PI / 180;
     const dir = V(Math.cos(a) * Math.cos(t), Math.sin(a) * Math.cos(t), -Math.sin(t)).normalize();
     const len = 40 + 8 * Math.log2(+s.array.split("x")[0] * 2);              // longer arrow = bigger array
-    cfgArrows.add(new THREE.ArrowHelper(dir, sectorPos(s), len, new THREE.Color(siteColor(s.name[0])).getHex(), 14, 9));
+    const pos = moved(id) || !CF.defaults.gnb_xy[id] ? V(CF.gnbXY[id][0], CF.gnbXY[id][1], s.height_m) : sectorPos(s);
+    cfgArrows.add(new THREE.ArrowHelper(dir, pos, len, new THREE.Color(on ? towerColor(id) : "#9aa3ad").getHex(), 14, 9));
+  }
+}
+// one group per tower (mast, head, name, and a wide invisible cylinder to grab it by); towers not on the coverage
+// layer shown are grey
+function cfgDrawTowers() {
+  cfgTowers.children.slice().forEach(g => { g.traverse(o => { if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } if (o.geometry) o.geometry.dispose(); }); cfgTowers.remove(g); });
+  if (!CF.defaults) return;
+  const l = ensureLayer()[CF.layer];
+  for (const id of towerIds()) {
+    const [x, y] = CF.gnbXY[id], h = (towerSectors(id)[0] || { height_m: 30 }).height_m, on = !l || l.towers.includes(id), sel = CF.gnb === id;
+    const col = on ? towerColor(id) : "#9aa3ad", g = new THREE.Group();
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2, h, 10), new THREE.MeshStandardMaterial({ color: 0x8a939e }));
+    mast.position.copy(V(0, 0, h / 2));
+    const head = new THREE.Mesh(new THREE.SphereGeometry(sel ? 7 : 4.5, 16, 12), new THREE.MeshBasicMaterial({ color: col }));
+    head.position.copy(V(0, 0, h));
+    const grab = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, h + 30, 8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    grab.position.copy(V(0, 0, (h + 30) / 2)); grab.userData.tower = id;
+    const t = label(towerName(id), on ? col : "#7b8494", 40); t.position.copy(V(0, 0, h + 60));
+    g.add(mast, head, grab, t); g.position.copy(V(x, y, 0)); g.userData.towerGroup = id;
+    cfgTowers.add(g);
   }
 }
 function cfgDrawUEs() {
   cfgUEs.clear();
   for (const u of CF.ues) {
     const r = ueResult(u.id), chosen = u.id === CF.selected;
-    const colour = r ? siteColor(r.serving[0]) : "#5b6475";
+    const colour = r ? towerColor(towerOf(r.serving)) : "#5b6475";
     const ball = new THREE.Mesh(new THREE.SphereGeometry(chosen ? 10 : 7, 14, 10), new THREE.MeshBasicMaterial({ color: chosen ? 0xdc2626 : colour }));
     ball.position.copy(V(u.x, u.y, 5)); ball.userData.id = u.id; cfgUEs.add(ball);
     if (r && r.x === u.x && r.y === u.y) {
       const s = CF.applied.sectors.find(x => x.name === r.serving);
+      if (!s) continue;
       const line = new THREE.Mesh(new THREE.CylinderGeometry(chosen ? 1.6 : 0.9, chosen ? 1.6 : 0.9, 1, 6, 1, true),
         new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: CF.selected == null || chosen ? 0.9 : 0.3 }));
       placeLine(line, ball.position.clone(), sectorPos(s)); cfgUEs.add(line);
@@ -1974,7 +2519,7 @@ function coveragePct() {
 }
 function cfgDrawCoverage() {
   const C = CF.coverage, box = $("cfgCov");
-  if (!C) { covMesh.visible = false; if (box) box.textContent = "Coverage: …"; return; }
+  if (!C) { covMesh.visible = false; if (box && CF.defaults) box.textContent = "Coverage: …"; return; }
   const { nx, ny, x0, y0, cell_m } = C.grid;
   covCanvas.width = nx; covCanvas.height = ny;
   const ctx = covCanvas.getContext("2d"), img = ctx.createImageData(nx, ny);
@@ -1988,26 +2533,27 @@ function cfgDrawCoverage() {
   covMesh.scale.set(nx * cell_m, ny * cell_m, 1);
   covMesh.position.copy(V(x0 + nx * cell_m / 2, y0 + ny * cell_m / 2, 0.3)); covMesh.visible = coverageLayerOn();
   if (!box) return;
-  box.innerHTML = `Coverage: ${coveragePct().toFixed(1)} % (RSRP &gt; <input id="cfThr" type="number" step="1" value="${CF.threshold}"> dBm)`;
+  box.innerHTML = `Coverage${C.layerText ? ` (${esc(C.layerText)})` : ""}: ${coveragePct().toFixed(1)} % (RSRP &gt; <input id="cfThr" type="number" step="1" value="${CF.threshold}"> dBm)`;
   $("cfThr").onchange = e => { CF.threshold = +e.target.value; cfgDrawCoverage(); };
 }
 function cfgDrawResults() { cfgDrawTable(); cfgDrawUEs(); cfgDrawCoverage(); }          // keeps the forms (and focus) as they are
-function cfgDrawAll() { cfgDrawPane(); cfgDrawUEs(); cfgDrawCoverage(); cfgDrawDefaults(); cfgDrawArrows(); }
+function cfgDrawAll() { cfgDrawPane(); cfgDrawUEs(); cfgDrawCoverage(); cfgDrawDefaults(); cfgDrawArrows(); cfgDrawTowers(); }
 
 function removeUE(id) { CF.ues = CF.ues.filter(u => u.id !== id); if (CF.selected === id) CF.selected = null; cfgDrawTable(); cfgDrawUEs(); }
 
 // ---- entering / leaving the tab (runs after the shared setTab, which hides the other tabs' panels)
 function cfgShow(on) {
-  cfgGroup.visible = on; map.visible = !on; defaultArrows.forEach(a => a.visible = !on);
+  cfgGroup.visible = on; cfgSiteView(on);
   if (on) ueGroup.visible = false;
   document.body.classList.toggle("cfg", on); $("cfgBox").hidden = !on; resize();
-  if (!on) $("cfgDefaults").hidden = true;
-  if (on) { frameCamera(CF.ues.map(u => [u.x, u.y])); cfgInit(); cfgDrawDefaults(); cfgDrawCoverage(); }
+  if (!on) { $("cfgDefaults").hidden = true; cfgBusy.hidden = true; CF.adding = false; }
+  if (on) { frameCamera(CF.ues.map(u => [u.x, u.y])); cfgInit(); cfgDrawDefaults(); cfgDrawCoverage(); busyOverlay(CF.busy && CF.queued !== "ue"); }
 }
 document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => cfgShow(b.dataset.tab === "configure")));
 document.querySelector('[data-view="overview"]').addEventListener("click", () => { if (tab === "configure") frameCamera(CF.ues.map(u => [u.x, u.y])); });
 
-// ---- click to add, drag to move, Delete to remove (capture phase: before the camera controls see the press)
+// ---- drag a tower; click to add a UE (or the new tower), drag a UE to move it, Delete to remove it
+// (capture phase: before the camera controls see the press)
 const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 function rayAt(e) {
   const r = renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
@@ -2015,15 +2561,23 @@ function rayAt(e) {
   return ray;
 }
 function groundAt(e) { const p = rayAt(e).ray.intersectPlane(groundPlane, new THREE.Vector3()); return p ? [p.x, -p.z] : null; }
-let cfgPress = null, cfgDrag = null;
+let cfgPress = null, cfgDrag = null, cfgTowerDrag = null;
 stage.addEventListener("pointerdown", e => {
   if (tab !== "configure" || e.button !== 0 || !CF.defaults) return;
   cfgPress = [e.clientX, e.clientY];
-  cfgUEs.updateMatrixWorld();
-  const hit = rayAt(e).intersectObjects(cfgUEs.children.filter(o => o.userData.id))[0];
-  if (hit) { cfgDrag = hit.object.userData.id; controls.enabled = false; CF.selected = cfgDrag; cfgDrawUEs(); cfgDrawTable(); }
+  cfgUEs.updateMatrixWorld(); cfgTowers.updateMatrixWorld();
+  const ray = rayAt(e);
+  const hit = ray.intersectObjects(cfgUEs.children.filter(o => o.userData.id))[0];
+  if (hit) { cfgDrag = hit.object.userData.id; controls.enabled = false; CF.selected = cfgDrag; cfgDrawUEs(); cfgDrawTable(); return; }
+  const th = CF.adding ? null : ray.intersectObjects(cfgTowers.children, true).find(h => h.object.userData.tower);
+  if (th) { cfgTowerDrag = th.object.userData.tower; controls.enabled = false; }
 }, true);
 stage.addEventListener("pointermove", e => {
+  if (cfgTowerDrag) {
+    const p = groundAt(e), g = cfgTowers.children.find(o => o.userData.towerGroup === cfgTowerDrag);
+    if (p && g) { CF.gnbXY[cfgTowerDrag] = clampXY(p); g.position.copy(V(...CF.gnbXY[cfgTowerDrag], 0)); cfgDrawArrows(); }
+    return;
+  }
   if (!cfgDrag) return;
   const p = groundAt(e), u = CF.ues.find(x => x.id === cfgDrag);
   if (p && u) { u.x = +p[0].toFixed(2); u.y = +p[1].toFixed(2); cfgDrawUEs(); }
@@ -2032,6 +2586,11 @@ addEventListener("pointerup", e => {
   if (tab !== "configure" || !cfgPress || !CF.defaults) return;
   const moved = Math.hypot(e.clientX - cfgPress[0], e.clientY - cfgPress[1]) > 5;
   cfgPress = null;
+  if (cfgTowerDrag) {                                      // dropped a tower (or clicked it: select it)
+    const id = cfgTowerDrag; cfgTowerDrag = null; controls.enabled = true; CF.gnb = id;
+    if (moved) dropTower(id); else { cfgDrawPane(); cfgDrawTowers(); }
+    return;
+  }
   if (cfgDrag) {                                           // finished a drag (or clicked a UE: just select it)
     controls.enabled = true; cfgDrag = null;
     if (moved) run(false); else { cfgDrawTable(); }
@@ -2040,13 +2599,16 @@ addEventListener("pointerup", e => {
   if (moved || e.target !== renderer.domElement) return;   // that was a camera move
   const p = groundAt(e);
   if (!p) return;
+  if (CF.adding) { addTower(...clampXY(p)); return; }
   if (CF.ues.length >= (CF.defaults.max_ues || 500)) { setStatus(`At most ${CF.defaults.max_ues} UEs: remove some first`, "err"); return; }
   const id = "u" + CF.nextId++;
   CF.ues.push({ id, x: +p[0].toFixed(2), y: +p[1].toFixed(2) }); CF.selected = id;
   cfgDrawTable(); cfgDrawUEs(); run(false);
 });
 document.addEventListener("keydown", e => {
-  if (tab !== "configure" || !CF.selected || !["Delete", "Backspace"].includes(e.key) || /INPUT|SELECT/.test(e.target.tagName)) return;
+  if (tab !== "configure") return;
+  if (e.key === "Escape" && CF.adding) { CF.adding = false; if ($("cfAddTower")) $("cfAddTower").setAttribute("aria-pressed", false); setStatus("", ""); return; }
+  if (!CF.selected || !["Delete", "Backspace"].includes(e.key) || /INPUT|SELECT/.test(e.target.tagName)) return;
   e.preventDefault(); removeUE(CF.selected);
 });
 
@@ -2207,7 +2769,7 @@ function applyLayers() {
   campus.roads.visible = on.roads;
   campus.labels.visible = on.labels;
   if (sceneMapTex[s]) { map.material.map = sceneMapTex[s]; map.material.needsUpdate = true; }
-  map.visible = LAY.heat && !cfg;
+  map.visible = LAY.heat && !(cfg && CF.defaults);           // Configure without a server: the precomputed map
   if (typeof covMesh !== "undefined") covMesh.visible = LAY.heat && cfg && !!(CF && CF.coverage);
   ground.material.color.set(LAY.heat ? PLAIN : GRASS);
   document.body.classList.toggle("heat", LAY.heat);          // colour bars only with the heat map

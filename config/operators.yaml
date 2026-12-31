@@ -1,0 +1,156 @@
+# Operator profiles for the Configure tab (server/operators.py reads this file; GET /operators serves it).
+#
+# DEFAULTS, VERIFY. These are typical values for Indian operators, written from public information. They are NOT
+# licence data: spectrum holdings, carrier frequencies and bandwidths differ by licensed service area (circle) and
+# change with every auction and refarming. Before you use a number, check it for your circle: DoT / TRAI spectrum
+# reports, the operator's own information, or the sites near you on the Tarang Sanchar EMF portal
+# (https://tarangsanchar.gov.in/emfportal). Edit this file freely; the server re-reads it when it starts.
+#
+# Per operator and generation:
+#   available     false: the operator does not run this generation (the page greys it out and shows `note`)
+#   default_band  the band selected first
+#   bands         band name -> carrier centre frequency (MHz), allowed bandwidths (MHz) and the default one,
+#                 subcarrier spacing (kHz, 4G/5G only; 4G is always 15)
+#   tx_power_dbm  per sector, at the antenna port: {min, max, default}
+#   tilt_deg      downtilt: {min, max, default}
+# PRBs come from the bandwidth and the subcarrier spacing (3GPP TS 36.101 / 38.101-1 tables, in server/operators.py).
+#
+# How the radio twin uses a generation (server/engine.py):
+#   4G / 5G  RSRP per resource element (PRBs x 12 per carrier); SINR per PRB (noise over 12 subcarriers)
+#   3G       received power over the 5 MHz carrier (an approximation of RSCP); SINR over 3.84 MHz
+#   2G       received power over the 200 kHz carrier (RxLev); SINR assumes every sector of the layer is on the same
+#            channel, which real GSM frequency planning avoids, so 2G SINR is a pessimistic bound
+#   All sectors in one coverage layer (operator + generation + band + bandwidth) share a carrier and interfere with
+#   each other; different layers do not. Tree loss (twin v2) is the 3.5 GHz calibration at every frequency.
+#   Below 1 GHz (700 / 850 / 900 MHz bands) the ground and concrete use ITU-R P.2040's power law extrapolated
+#   from its 1-10 GHz range (Sionna defines them only from 1 GHz).
+
+mast_height_m: 3            # a tower dropped on a building: its height snaps to the roof + this mast
+default_operator: jio       # operator given to a newly added tower
+
+operators:
+  study:
+    label: "Study (paper model)"
+    note: "The paper's model: 5G n78, 3.5 GHz, 100 MHz, 46 dBm, 8° tilt. The three default sites use it, so the results are unchanged."
+    generations:
+      2G: {available: false, note: "The study models 5G n78 only."}
+      3G: {available: false, note: "The study models 5G n78 only."}
+      4G: {available: false, note: "The study models 5G n78 only."}
+      5G:
+        available: true
+        default_band: n78
+        bands:
+          n78: {frequency_mhz: 3500, bandwidth_mhz: {options: [100], default: 100}, scs_khz: 30}
+        tx_power_dbm: {min: 30, max: 53, default: 46}
+        tilt_deg: {min: 0, max: 15, default: 8}
+
+  jio:
+    label: "Jio"
+    note: "Measured at IITGN (Gujarat circle) on 15 Dec 2026, Samsung A55: LTE B40 EARFCN 38750 = 2310 MHz, B3 EARFCN 1609 = 1845.9 MHz, NR n28 NR-ARFCN 156750 = 783.75 MHz, n78 NR-ARFCN 634080 = 3511.2 MHz (validation/report_pilot.md). Bandwidths and powers: defaults, verify."
+    generations:
+      2G: {available: false, note: "Jio runs no 2G network (LTE / NR only)."}
+      3G: {available: false, note: "Jio runs no 3G network (LTE / NR only)."}
+      4G:
+        available: true
+        default_band: B3
+        bands:
+          B3:  {frequency_mhz: 1845.9, bandwidth_mhz: {options: [5, 10, 15, 20], default: 10}, scs_khz: 15}   # measured EARFCN 1609
+          B5:  {frequency_mhz: 881.5,  bandwidth_mhz: {options: [5, 10], default: 5}, scs_khz: 15}
+          B40: {frequency_mhz: 2310,   bandwidth_mhz: {options: [10, 20], default: 20}, scs_khz: 15}   # measured EARFCN 38750
+        tx_power_dbm: {min: 37, max: 49, default: 46}
+        tilt_deg: {min: 0, max: 15, default: 6}
+      5G:
+        available: true
+        default_band: n78
+        bands:
+          n78: {frequency_mhz: 3511.2, bandwidth_mhz: {options: [40, 50, 60, 80, 100], default: 100}, scs_khz: 30}   # measured NR-ARFCN 634080 (SSB)
+          n28: {frequency_mhz: 783.75, bandwidth_mhz: {options: [5, 10], default: 10}, scs_khz: 15}   # measured NR-ARFCN 156750 (SSB)
+        tx_power_dbm: {min: 40, max: 53, default: 46}
+        tilt_deg: {min: 0, max: 12, default: 6}
+
+  airtel:
+    label: "Airtel"
+    generations:
+      2G:
+        available: true
+        default_band: GSM900
+        bands:
+          GSM900:  {frequency_mhz: 947,  bandwidth_mhz: {options: [0.2], default: 0.2}}
+          GSM1800: {frequency_mhz: 1842, bandwidth_mhz: {options: [0.2], default: 0.2}}
+        tx_power_dbm: {min: 37, max: 46, default: 43}
+        tilt_deg: {min: 0, max: 10, default: 4}
+      3G: {available: false, note: "Airtel has switched off 3G; the spectrum is used for 4G."}
+      4G:
+        available: true
+        default_band: B3
+        bands:
+          B3:  {frequency_mhz: 1857.5, bandwidth_mhz: {options: [5, 10, 15, 20], default: 15}, scs_khz: 15}
+          B1:  {frequency_mhz: 2140,   bandwidth_mhz: {options: [5, 10], default: 5}, scs_khz: 15}
+          B8:  {frequency_mhz: 950,    bandwidth_mhz: {options: [5], default: 5}, scs_khz: 15}
+          B40: {frequency_mhz: 2320,   bandwidth_mhz: {options: [10, 20], default: 20}, scs_khz: 15}
+        tx_power_dbm: {min: 37, max: 49, default: 46}
+        tilt_deg: {min: 0, max: 15, default: 6}
+      5G:
+        available: true
+        default_band: n78
+        bands:
+          n78: {frequency_mhz: 3450, bandwidth_mhz: {options: [40, 50, 60, 80, 100], default: 100}, scs_khz: 30}
+        tx_power_dbm: {min: 40, max: 53, default: 46}
+        tilt_deg: {min: 0, max: 12, default: 6}
+
+  vi:
+    label: "Vi (Vodafone Idea)"
+    generations:
+      2G:
+        available: true
+        default_band: GSM900
+        bands:
+          GSM900:  {frequency_mhz: 945,  bandwidth_mhz: {options: [0.2], default: 0.2}}
+          GSM1800: {frequency_mhz: 1830, bandwidth_mhz: {options: [0.2], default: 0.2}}
+        tx_power_dbm: {min: 37, max: 46, default: 43}
+        tilt_deg: {min: 0, max: 10, default: 4}
+      3G: {available: false, note: "Vi has switched off 3G in most circles; the spectrum is used for 4G."}
+      4G:
+        available: true
+        default_band: B3
+        bands:
+          B3:  {frequency_mhz: 1850,   bandwidth_mhz: {options: [5, 10, 15, 20], default: 10}, scs_khz: 15}
+          B1:  {frequency_mhz: 2152.5, bandwidth_mhz: {options: [5, 10], default: 10}, scs_khz: 15}
+          B8:  {frequency_mhz: 942.5,  bandwidth_mhz: {options: [5], default: 5}, scs_khz: 15}
+          B40: {frequency_mhz: 2380,   bandwidth_mhz: {options: [10, 20], default: 20}, scs_khz: 15}
+        tx_power_dbm: {min: 37, max: 49, default: 46}
+        tilt_deg: {min: 0, max: 15, default: 6}
+      5G:
+        available: true
+        default_band: n78
+        bands:
+          n78: {frequency_mhz: 3575, bandwidth_mhz: {options: [40, 50], default: 50}, scs_khz: 30}
+        tx_power_dbm: {min: 40, max: 53, default: 46}
+        tilt_deg: {min: 0, max: 12, default: 6}
+
+  bsnl:
+    label: "BSNL"
+    generations:
+      2G:
+        available: true
+        default_band: GSM900
+        bands:
+          GSM900: {frequency_mhz: 940, bandwidth_mhz: {options: [0.2], default: 0.2}}
+        tx_power_dbm: {min: 37, max: 46, default: 43}
+        tilt_deg: {min: 0, max: 10, default: 4}
+      3G:
+        available: true
+        default_band: B1
+        bands:
+          B1: {frequency_mhz: 2137.5, bandwidth_mhz: {options: [5], default: 5}}
+        tx_power_dbm: {min: 37, max: 46, default: 43}
+        tilt_deg: {min: 0, max: 12, default: 5}
+      4G:
+        available: true
+        default_band: B28
+        bands:
+          B28: {frequency_mhz: 773, bandwidth_mhz: {options: [5, 10], default: 10}, scs_khz: 15}
+          B1:  {frequency_mhz: 2130, bandwidth_mhz: {options: [5, 10], default: 5}, scs_khz: 15}
+        tx_power_dbm: {min: 37, max: 49, default: 46}
+        tilt_deg: {min: 0, max: 15, default: 6}
+      5G: {available: false, note: "BSNL has no commercial 5G network yet (planned); verify for your circle."}

@@ -7,6 +7,8 @@ Checks for the Configure feature (ray traces, so it takes about a minute):   .ve
   3. the total transmit power is the same for every array size (unit-norm beams, P/N per element)
   4. the coverage map and the per-UE trace agree at the same points
   5. a repeated configuration is served from the cache
+  6. another carrier (operators.yaml) changes the trace, and the study carrier comes back after it
+  7. an added tower on a 4G carrier runs through /simulate and its repeat is a cache hit
 """
 import json
 import sys
@@ -113,6 +115,34 @@ t = time.time(); a = _simulate(req); t1 = time.time() - t
 t = time.time(); b = _simulate(req); t2 = time.time() - t
 check("5  a repeated configuration is served from the cache", b["cache"] == "hit" and a["ues"] == b["ues"] and t2 < 0.5,
       f"first {t1:.2f} s ({a['cache']}), repeat {t2:.3f} s ({b['cache']}); {a['coverage']['label']}")
+
+# ---- 6. operator carriers (config/operators.yaml): another frequency changes the trace; the study's comes back
+from server import operators                           # noqa: E402
+from server.app import Carrier                         # noqa: E402
+pts = xy[::6]
+base = tw.trace_ues(S, UE, pts)["rsrp_dbm"]
+c900 = operators.carrier("2G", 947e6, 0.2e6)           # Airtel 2G GSM900: power over the carrier (no REs)
+low = tw.trace_ues(S, UE, pts, carrier=c900)["rsrp_dbm"]
+again = tw.trace_ues(S, UE, pts)["rsrp_dbm"]
+gain = (low - 10 * np.log10(1)) - (base + 10 * np.log10(engine.RE_PER_CARRIER))      # path gain 947 MHz - 3.5 GHz
+strong = base > -100
+check("6a 947 MHz has the larger path gain (median over links > -100 dBm)", 3 < np.median(gain[strong]) < 20,
+      f"median {np.median(gain[strong]):+.1f} dB (free space: +{20 * np.log10(3.5e9 / 947e6):.1f} dB)")
+d6 = np.abs(again - base)[strong]
+check("6b back on the study carrier after another one: same numbers", np.median(d6) <= 0.5,
+      f"median |diff| {np.median(d6):.2f} dB (same rays and seed; Sionna is not bit-for-bit repeatable)")
+
+# ---- 7. an added tower on another carrier through /simulate (with the cache)
+T4 = [dict(S[0], name=f"T4-{k + 1}", azimuth_deg=az, x=float(point[0, 0]) - 60, y=float(point[0, 1]) + 40, height_m=25.0)
+      for k, az in enumerate((0, 120, 240))]
+req7 = SimulateRequest(sectors=[Sector(**s) for s in S[:3] + T4], rays=200_000,
+                       carrier=Carrier(generation="4G", frequency_hz=1842.5e6, bandwidth_hz=10e6, scs_khz=15),
+                       ues=[dict(id="a", x=float(point[0, 0]), y=float(point[0, 1]))])
+a7 = _simulate(req7); b7 = _simulate(req7)
+check("7  added tower, 4G 1842.5 MHz / 10 MHz: traced, then served from the cache",
+      a7["sector_names"][3:] == ["T4-1", "T4-2", "T4-3"] and b7["cache"] == "hit" and a7["carrier"]["re_per_carrier"] == 600
+      and a7["coverage"]["pct_above_threshold"] > 0,
+      f"serving {a7['ues'][0]['serving']}, coverage {a7['coverage']['pct_above_threshold']} %, repeat {b7['cache']}")
 
 print("\nall passed" if not failures else f"\n{len(failures)} failed: {failures}")
 sys.exit(1 if failures else 0)

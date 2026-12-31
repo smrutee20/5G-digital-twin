@@ -108,12 +108,14 @@ def random_ue_positions(scene, n, rng):
     return np.array(found[:n])
 
 
-def trace(scene, ue_xy, rays=RAYS_PER_SECTOR, batch=100):
+def trace(scene, ue_xy, rays=RAYS_PER_SECTOR, batch=100, antennas=None):
     """
     Ray-trace every sector -> every UE. Returns, per UE and sector:
       path_gain_db  received power / transmitted power, antenna gains included, averaged over the 100 MHz
                     (scenes with trees: each path reduced by its vegetation loss, twin/vegetation.py)
       los           True if the straight line from the antenna to the UE is not blocked by a building
+    antennas: [S, 3] antenna positions in the order of scene.transmitters, for the line-of-sight test
+              (default: the 9 sectors of config.py, as the scene from load() has them)
     """
     import mitsuba as mi
     from sionna.rt import Receiver, PathSolver
@@ -141,7 +143,7 @@ def trace(scene, ue_xy, rays=RAYS_PER_SECTOR, batch=100):
     path_gain_db = 10 * np.log10(np.concatenate(gains) + 1e-30)                          # -300 dB = no path found
 
     # line of sight: send a ray from each antenna to each UE and see if a building is hit first
-    ant = np.array([s["pos"] for s in config.sectors()], float)
+    ant = np.array([s["pos"] for s in config.sectors()] if antennas is None else antennas, float)
     U, S = len(points), len(ant)
     start = np.repeat(ant[None], U, 0).reshape(-1, 3).astype(np.float32)
     d = (np.repeat(points[:, None], S, 1).reshape(-1, 3) - start).astype(np.float32)

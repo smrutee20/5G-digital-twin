@@ -168,6 +168,9 @@ def build_page(twin, logs, default_route=C.DEFAULT_ROUTE):
         page_log(log)
     tasks_file = ROOT / "data" / "demo_tasks.json"                 # saved by tasks 1, 6 and 7 for the Scenario box and tabs
     tasks = json.loads(tasks_file.read_text()) if tasks_file.exists() else {}
+    alloc_file = ROOT / "results" / "study" / "alloc_report" / "strategies_page.json"   # Strategies tab (tools/export_strategies.py)
+    if alloc_file.exists():
+        tasks["allocation"] = json.loads(alloc_file.read_text())
     data = dict(twin=twin, logs=logs, flows=FLOWS, identities=IDENTITIES, default_route=default_route,
                 step_m=C.STEP_M, tasks=tasks,
                 delay_ms=C.DELAY_MS, processing_ms=C.PROCESSING_MS)     # for the live packet status (sent / arrives)

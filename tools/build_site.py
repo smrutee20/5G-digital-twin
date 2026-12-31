@@ -9,7 +9,8 @@ Build the GitHub Pages site (static only, no server):  .venv/bin/python tools/bu
      http://localhost:8765 is the one allowed address)
 
 Page-only changes (viewer.html edited, same data):  python tools/build_site.py --reuse-data
-  Skips run.py: takes the twin data that is already inside docs/index.html and puts it into the current viewer.html.
+  Skips run.py: takes the twin data that is already inside docs/index.html and puts it into the current viewer.html
+  (the Strategies tab's data is refreshed from results/study/alloc_report/strategies_page.json when that file exists).
   Use it on a machine without the study data (data/study_v2/ is not in the repository, and without it run.py would
   fall back to the v1 routes). It also writes twin.html, so the result can be opened and checked locally.
 
@@ -46,6 +47,9 @@ def reuse_data():
     data, _ = json.JSONDecoder().raw_decode(old[start:])           # "<\/" in the page is plain "</" once decoded
     data.setdefault("delay_ms", C.DELAY_MS)                         # as run.py adds them (for the live packet status)
     data.setdefault("processing_ms", C.PROCESSING_MS)
+    alloc = ROOT / "results" / "study" / "alloc_report" / "strategies_page.json"   # Strategies tab: refreshed when present
+    if alloc.exists():
+        data["tasks"]["allocation"] = json.loads(alloc.read_text(encoding="utf-8"))
     libs = "".join("<script>\n" + (ROOT / "vendor" / f).read_text(encoding="utf-8").replace("</script", "<\\/script")
                    + "\n</script>\n" for f in ("three.min.js", "OrbitControls.js"))
     page = (ROOT / "viewer.html").read_text(encoding="utf-8")

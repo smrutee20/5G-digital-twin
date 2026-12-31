@@ -8,7 +8,8 @@
   2 steps), Strategies and What-if. All of their results are precomputed and built into the page.
 - **Needs the server on your computer:** Configure (antenna settings, gNB positions, UE placement) and handover rules
   other than 3 dB / 2 steps. Both re-run the simulation. Start the server with Docker (below); the live site finds it
-  at http://localhost:8765 and uses it. Without it, the Configure tab shows the `docker run` command.
+  at http://localhost:8765 and uses it. Without it, the Configure tab shows the study's precomputed tower
+  configuration (read-only) and the `docker run` command.
 
 The site is `docs/index.html`, made by `.venv/bin/python tools/build_site.py` (runs `run.py`, then copies `twin.html`
 with `STATIC_SITE = true`: the page then calls no server except http://localhost:8765). GitHub Pages: Settings →
@@ -31,7 +32,7 @@ Python and no GPU are needed: Sionna RT runs on the CPU.
 |---|---|---|
 | Twin & 5G core (study rule 3 dB / 2 steps), Strategies, What-if | yes | yes |
 | Other handover rules | no | yes |
-| Configure (antennas, gNB positions, UEs, coverage map) | shows the `docker run` command | yes |
+| Configure (towers, operators, antennas, UEs, coverage map) | the precomputed towers (read-only) and the `docker run` command | yes |
 
 - **Size:** about 280 MB to download, 1.3 GB on disk (most of it is Mitsuba, Dr.Jit and LLVM).
 - **First run:** the download, then the server is ready in about 5 s and pre-computes the default coverage map
@@ -269,11 +270,27 @@ runs.) In the tab: click the campus to add a UE, drag a UE to move it, select it
 place N random outdoor UEs. Change sector settings (one sector, or "apply to all" except azimuth) and UE settings, then
 press **Run**.
 
+**Towers and operators.** A line at the top of the tower section links to the DoT's
+[Tarang Sanchar](https://tarangsanchar.gov.in/emfportal) EMF portal, where the real towers near the campus can be looked
+up. Every tower has an operator (Study = the paper's model, Jio, Airtel, Vi, BSNL) and one or more generations (2G, 3G,
+4G, 5G) shown as removable chips; 5G is selected first, and generations an operator does not run are greyed out with a
+note. Per tower and generation: band, bandwidth, Tx power and tilt, limited to the ranges in `config/operators.yaml`,
+with **Reset to operator default** (the file's values are typical Indian deployments: defaults, verify). "Coverage for"
+picks one layer (operator + generation + band + bandwidth): only its towers are traced, on its carrier, and they
+interfere only with each other. Drag a tower on the 3D view to move it: it stays inside the scene, a tower dropped on a
+building goes on its roof (roof + 3 m mast), and the coverage is traced again (cached by configuration). **+ Tower**
+then a click adds a 3-sector tower; **Delete** removes the selected one. **Save JSON / Save CSV / Load** store and
+reload the whole tower configuration. The three default sites use the Study profile, so the default results are
+unchanged. 2G/3G are approximations (received power over the carrier; 2G SINR as if every sector shared one channel),
+tree loss is the 3.5 GHz calibration at every frequency, and below 1 GHz the ground and concrete use ITU-R P.2040's
+power law extrapolated from 1 GHz (Sionna defines them only from 1 GHz).
+
 | Endpoint | What it does |
 |---|---|
 | `GET /defaults` | default gNB and UE settings, the 9 sectors, ray-count choices |
 | `GET /random_ues?n=20&seed=1` | n random outdoor UE positions |
-| `GET /check_position?x=..&y=..` | is (x, y) inside a building? (used when a gNB is moved) |
+| `GET /check_position?x=..&y=..` | is (x, y) inside a building? and the rooftop height a tower dropped there snaps to |
+| `GET /operators` | the operator profiles of `config/operators.yaml` (bands, PRBs, Tx power and tilt ranges) |
 | `POST /simulate` | sector settings + UE settings + UE list → per-UE RSRP from every sector, best beam, serving sector, SINR, LOS, and (optionally) the coverage map with its assumptions |
 
 **Defaults (today's model)**
@@ -345,7 +362,10 @@ numbers you report; for comparison, at 1e6 rays an 8x8 array gives 96.9 % agains
 
 **Tests**: `.venv/bin/python server/test_configure.py` (about a minute) checks that the defaults reproduce today's
 RSRP, that 8x8 with the codebook beats 1x1 at boresight, that the total power is the same for every array size, that
-the coverage map and the per-UE trace agree (median 1.1 dB), and that repeated configurations come from the cache.
+the coverage map and the per-UE trace agree (median 1.1 dB), that repeated configurations come from the cache, that
+another carrier (947 MHz) changes the trace and the study's carrier comes back after it, and that an added tower on a 4G
+carrier runs through `/simulate`. `.venv/bin/python -m unittest tests.test_towers` (seconds) checks
+`config/operators.yaml`, that the default request's cache key is the one it had before, and the roof snapping.
 
 ### 2.11 Twin v2: Buildings from the Campus Drawings, Lal Minar, and Trees
 

@@ -25,6 +25,7 @@ RUN pip install -r requirements.txt
 
 # Only what the page and the server need (see .dockerignore for what never enters the build).
 COPY config.py run.py viewer.html ./
+COPY config/ config/
 COPY twin/ twin/
 COPY net/ net/
 COPY server/ server/
