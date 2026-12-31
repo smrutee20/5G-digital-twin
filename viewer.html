@@ -304,9 +304,76 @@ button.primary { background: var(--A); color: #fff; border-color: var(--A); font
 body:not(.heat) #signal #bar, body:not(.heat) #signal #barTicks, body:not(.heat) .heatbar { display: none; }
 #layerBar label { gap: 3px; } #layerBar input { margin: 0; }
 #ruleCtl input { width: 48px; } #ruleCtl label { gap: 3px; } #a3count { font-weight: 600; } #a3count.warn { color: #b45309; font-weight: 400; }
+
+/* ---------- loading screen: the same look as the learning platform's loader (dark sky, seal with pulsing rings,
+   title, progress bar, status line, fade-out), so the two feel like one product. System fonts only (no web font). */
+#boot { --b-amber: #ffb224; --b-cyan: #37d5ff; --b-ink2: #aab6cc;
+  --b-display: "Avenir Next", Avenir, "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px;
+  text-align: center; color: #f3f6fb; color-scheme: dark; -webkit-font-smoothing: antialiased;
+  background: radial-gradient(ellipse at 50% 38%, #16224a 0%, #0b1020 62%, #070a16 100%); transition: opacity .7s ease, visibility .7s; }
+#boot.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+#boot h1, #boot p { margin: 0; }
+#boot .seal { position: relative; width: clamp(120px, 26vw, 176px); aspect-ratio: 1; border-radius: 50%; background: #fff; padding: 22px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .2), 0 18px 60px rgba(0, 0, 0, .55); margin-bottom: 8px; animation: bootRise .8s ease both; }
+#boot .seal svg { width: 100%; height: 100%; display: block; }
+#boot .seal::before, #boot .seal::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--b-cyan);
+  opacity: 0; animation: bootPing 2.6s ease-out infinite; }
+#boot .seal::after { animation-delay: 1.3s; border-color: var(--b-amber); }
+#boot h1 { font: 800 clamp(2.4rem, 8vw, 4.2rem)/1 var(--b-display); letter-spacing: -.03em; animation: bootRise .8s .12s ease both; }
+#boot h1 b { color: var(--b-amber); }
+#boot .by { font: 500 clamp(1rem, 2.6vw, 1.25rem) var(--b-display); color: #dbe4f3; animation: bootRise .8s .24s ease both; }
+#boot .by b { color: #fff; font-weight: 700; }
+#boot .load { width: min(300px, 70vw); height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .14); overflow: hidden; margin-top: 16px; }
+#boot .load i { display: block; width: 4%; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--b-cyan), var(--b-amber)); transition: width .5s ease; }
+#boot .msg { font: 500 .9rem var(--b-display); color: var(--b-ink2); min-height: 1.4em; }
+@keyframes bootPing { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.55); opacity: 0; } }
+@keyframes bootRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* reduced motion: no animation, no fade and no bar, only the progress text */
+@media (prefers-reduced-motion: reduce) {
+  #boot, #boot * { animation: none !important; transition: none !important; }
+  #boot .seal::before, #boot .seal::after, #boot .load { display: none; }
+}
 </style>
 </head>
 <body>
+<!-- loading screen (see #boot in the styles): hidden by BOOT.ready() at the end of the page, or after 15 s anyway -->
+<div id="boot" role="status" aria-live="polite">
+  <div class="seal"><svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 27 22 58M32 27l10 31M25.4 48h13.2M27.7 40.5h8.6M24 53.5l12.5-13M40 53.5l-12.5-13" stroke="#16224a" stroke-width="3"/>
+    <circle cx="32" cy="22" r="4.2" fill="#16224a"/>
+    <path d="M24 15a10 10 0 0 0 0 14M40 15a10 10 0 0 1 0 14" stroke="#37d5ff" stroke-width="3.2"/>
+    <path d="M18 9.5a17 17 0 0 0 0 25M46 9.5a17 17 0 0 1 0 25" stroke="#ffb224" stroke-width="3.2"/></svg></div>
+  <h1>ATLAS</h1>
+  <p class="by" id="bootBy">IIT Gandhinagar <b>5G Digital Twin</b></p>
+  <div class="load"><i id="bootBar"></i></div>
+  <p class="msg" id="bootMsg">Loading…</p>
+</div>
+<script>
+// The loader's progress. BOOT.step(percent, text) is called between the page's script blocks below (each block sets
+// up one part of the page); BOOT.ready() at the very end waits for the first 3D frames, shows "Ready", then fades out.
+const BOOT = (() => {
+  const el = document.getElementById("boot"), bar = document.getElementById("bootBar"), msg = document.getElementById("bootMsg");
+  const t0 = performance.now(), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let pct = 4, done = false, failed = false;
+  if (new URLSearchParams(location.search).get("anon") === "1")      // anonymous mode (twin.html?anon=1): no names
+    document.getElementById("bootBy").innerHTML = "Campus <b>5G Digital Twin</b>";
+  const show = text => { msg.textContent = reduce && pct < 100 ? `${text} ${pct} %` : text; };
+  const hide = () => { if (done) return; done = true; el.classList.add("gone"); el.setAttribute("aria-hidden", "true"); };
+  setTimeout(hide, 15000);                                          // safety: never keep the page covered longer
+  addEventListener("error", e => { if (!done) { failed = true; msg.textContent = "Something went wrong while loading the page: " + (e.message || "error"); } });
+  if (reduce) show("Loading…");
+  return {
+    step(p, text) { if (done || failed) return; pct = Math.max(pct, p); bar.style.width = pct + "%"; show(text); },
+    ready() {
+      if (done) return;
+      pct = 100; bar.style.width = "100%"; if (!failed) show("Ready");
+      // two frames: the first 3D frame has been drawn; then keep the title up as long as the platform's loader does
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(hide, Math.max(500, 2200 - (performance.now() - t0)))));
+    },
+  };
+})();
+</script>
 <header>
   <h1>IIT Gandhinagar 5G digital twin</h1>
   <span class="tabs"><button data-tab="mobility" aria-pressed="true">Twin &amp; 5G core</button><button data-tab="strategies">Strategies</button><button data-tab="whatif">What-if</button><button data-tab="configure">Configure</button></span>
@@ -399,7 +466,9 @@ function anonymise(D) {
   return D;
 }
 </script>
+<script>BOOT.step(10, "Starting the 3D engine…");</script>
 <!--LIBRARIES-->
+<script>BOOT.step(25, "Loading campus…");</script>
 <script>
 const DATA = /*DATA*/null;
 if (ANON) anonymise(DATA);
@@ -952,6 +1021,7 @@ function animateWalker(now) {
 }
 renderer.setAnimationLoop(now => { animateWalker(now); controls.update(); renderer.render(scene, camera); });
 </script>
+<script>BOOT.step(50, "Tracing signals…");</script>
 <script>
 // ======================================================================= the Scenario box and the Strategies / What-if tabs
 // Everything here only draws saved results (data/demo_tasks.json, written by tasks 1, 6 and 7); nothing is computed.
@@ -1278,6 +1348,7 @@ renderer.domElement.addEventListener("pointerup", e => {
   if (get("tab")) setTab(get("tab"));
 }
 </script>
+<script>BOOT.step(65, "Switching on the 5G core…");</script>
 <script>
 // ======================================================================= the 5G Network Visualiser: click to look inside
 // Everything in the network diagram can be clicked. What it shows opens in the inspector, a panel between the campus
@@ -1907,6 +1978,7 @@ if (log) nfRefresh();
   }, 0);
 }
 </script>
+<script>BOOT.step(80, "Getting the tabs ready…");</script>
 <script>
 // ======================================================================= the Configure tab
 // Towers (gNBs: position, height, 3 sectors) with an operator and one or more generations each, and UEs. The local
@@ -2615,6 +2687,7 @@ document.addEventListener("keydown", e => {
 // twin.html#tab=configure opens this tab
 if (tab === "configure") cfgShow(true);
 </script>
+<script>BOOT.step(90, "Drawing the map layers…");</script>
 <script>
 // ======================================================================= campus layers (twin v2)
 // The page shows twin v2 only (buildings corrected from the IITGN drawings, G+3 heights, Lal Minar, trees:
@@ -2795,5 +2868,6 @@ document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click",
 }
 applyLayers();
 </script>
+<script>BOOT.ready();</script>
 </body>
 </html>
