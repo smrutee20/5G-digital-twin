@@ -1,6 +1,12 @@
 """
 Build the GitHub Pages site (static only, no server):  .venv/bin/python tools/build_site.py
 
+NOTE: docs/index.html is now a small redirect to ./atlas/ (the anonymous demo) and this script no longer writes it.
+The full main page is kept, outside the published folder, in site_backup/_main_backup.html; it is also where the
+twin data for --reuse-data / --twin-only (and so the Docker image) now comes from (DATA_PAGE below).
+To publish the main page at the site root again: in main(), uncomment the write_static(SRC..., OUT) line (and, to
+refresh the backup too, the write_static(SRC..., DATA_PAGE) line). Or by hand: cp site_backup/_main_backup.html docs/index.html
+
   1. runs run.py, which writes twin.html (the twin data and three.js are already inside it)
   2. copies it to docs/index.html with STATIC_SITE = true: the page then looks for a server only at
      http://localhost:8765/health (the Docker image on the visitor's computer). If one answers, Configure and other
@@ -33,6 +39,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC, OUT = ROOT / "twin.html", ROOT / "docs" / "index.html"
+DATA_PAGE = ROOT / "site_backup" / "_main_backup.html"          # the main page (static copy), kept outside docs/: holds the twin data
 ANON_OUT = ROOT / "twin_anon.html"
 ANON_SITE = ROOT / "docs" / "atlas" / "index.html"           # the anonymous copy on GitHub Pages: .../atlas/
 MARK = "const DATA = "
@@ -40,11 +47,11 @@ LOCAL_SERVER = '"http://localhost:8765"'                       # viewer.html's L
 
 
 def reuse_data():
-    """twin.html from the current viewer.html and the data inside docs/index.html (what run.py's build_page does,
-    with the saved data instead of a new simulation)."""
+    """twin.html from the current viewer.html and the data inside DATA_PAGE (what run.py's build_page does,
+    with the saved data instead of a new simulation). DATA_PAGE was docs/index.html before that became a redirect."""
     sys.path.insert(0, str(ROOT))
     import config as C
-    old = OUT.read_text(encoding="utf-8")
+    old = DATA_PAGE.read_text(encoding="utf-8")
     start = old.index(MARK) + len(MARK)
     data, _ = json.JSONDecoder().raw_decode(old[start:])           # "<\/" in the page is plain "</" once decoded
     data.setdefault("delay_ms", C.DELAY_MS)                         # as run.py adds them (for the live packet status)
@@ -58,7 +65,7 @@ def reuse_data():
     page = page.replace("<!--LIBRARIES-->", libs).replace("/*DATA*/null", json.dumps(data).replace("</", "<\\/"))
     SRC.write_text(page, encoding="utf-8", newline="\n")
     walk = data["twin"].get("walk_scene", "v1")
-    print(f"wrote twin.html from viewer.html and the data in docs/index.html ({len(data['twin']['routes'])} routes, twin {walk})")
+    print(f"wrote twin.html from viewer.html and the data in {DATA_PAGE.relative_to(ROOT)} ({len(data['twin']['routes'])} routes, twin {walk})")
 
 
 LEARN_URL = "https://anujjtiwari.github.io/SetuCity/"            # the one name left in the anonymous file (a link)
@@ -175,7 +182,12 @@ def main():
     if anon:
         write_anon()
         write_static(ANON_OUT.read_text(encoding="utf-8"), ANON_SITE)
-    write_static(SRC.read_text(encoding="utf-8"), OUT)
+    # docs/index.html is a redirect to ./atlas/ now, so the main page is no longer written there (see the NOTE at the
+    # top). To restore the main page at the site root, uncomment the first line; the second refreshes the backup
+    # (and the data the Docker image is built from) after a full run with new data.
+    # write_static(SRC.read_text(encoding="utf-8"), OUT)
+    # write_static(SRC.read_text(encoding="utf-8"), DATA_PAGE)
+    print(f"{OUT.relative_to(ROOT)} not written (redirect to ./atlas/); main page backup: {DATA_PAGE.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

@@ -33,14 +33,14 @@ COPY tools/build_site.py tools/
 COPY vendor/ vendor/
 COPY scenes/ scenes/
 COPY data/ data/
-# The published page (docs/index.html) carries the twin data, including the v2 walking routes, which are not in
-# the repository (data/study_v2/ is git-ignored). twin.html = the current viewer.html + that data, so an image built
+# The main page (site_backup/_main_backup.html, formerly docs/index.html) carries the twin data, including the v2
+# walking routes, which are not in the repository (data/study_v2/ is git-ignored). twin.html = the current viewer.html + that data, so an image built
 # on any machine or in CI shows the same twin as the website, with the local server instead of the static flag.
-COPY docs/index.html docs/
+COPY site_backup/_main_backup.html site_backup/
 # ANON=1 (default): twin.html is replaced by the anonymous copy, so / serves it without ?anon=1.
 ARG ANON=1
 RUN if [ "$ANON" = 1 ]; then python tools/build_site.py --twin-only --anon && mv twin_anon.html twin.html; \
-    else python tools/build_site.py --twin-only; fi && rm -r docs \
+    else python tools/build_site.py --twin-only; fi && rm -r site_backup \
  && python -c "import mitsuba as mi; mi.set_variant('llvm_ad_mono_polarized'); print('Mitsuba', mi.__version__, mi.variant())"
 
 # Run as a normal user; it owns the coverage-map cache (server/cache/) and Dr.Jit's kernel cache (~/.drjit).
